@@ -22,7 +22,11 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
 
     private const uint WM_SETTINGCHANGE = 0x001A;
     private const uint WM_DISPLAYCHANGE = 0x007E;
+    private const uint WM_DPICHANGED = 0x02E0;
     private const nint SPI_SETWORKAREA = 0x002F;
+
+    private const uint MONITOR_DEFAULTTOPRIMARY = 1;
+    private const int MDT_EFFECTIVE_DPI = 0;
 
     private const int GWLP_WNDPROC = -4;
 
@@ -129,8 +133,11 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
                 ? data.rc.Right - data.rc.Left
                 : data.rc.Bottom - data.rc.Top;
 
-            var dpi = GetDpiForSystem();
-            var scale = dpi == 0 ? 1.0 : dpi / 96.0;
+            var dpi = 96u;
+            var hmon = MonitorFromRect(ref data.rc, MONITOR_DEFAULTTOPRIMARY);
+            if (hmon != 0 && GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, out var dpiX, out _) == 0 && dpiX != 0)
+                dpi = dpiX;
+            var scale = dpi / 96.0;
 
             edge = parsed.Value;
             thickness = ScreenMath.ClampDockThickness(parsed.Value, pixels / scale);
@@ -146,6 +153,7 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
     {
         if ((msg == WM_SETTINGCHANGE && wParam == SPI_SETWORKAREA)
             || msg == WM_DISPLAYCHANGE
+            || msg == WM_DPICHANGED
             || (_taskbarCreatedMessage != 0 && msg == _taskbarCreatedMessage))
         {
             _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Recheck));
@@ -198,7 +206,10 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
     private static extern nint SHAppBarMessage(uint dwMessage, ref APPBARDATA pData);
 
     [DllImport("user32.dll")]
-    private static extern uint GetDpiForSystem();
+    private static extern nint MonitorFromRect(ref RECT lprc, uint dwFlags);
+
+    [DllImport("shcore.dll")]
+    private static extern int GetDpiForMonitor(nint hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern nint CreateWindowEx(uint dwExStyle, string lpClassName, string lpWindowName,
