@@ -24,6 +24,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IProviderManager _providerManager;
     private readonly IStartupManager _startupManager;
     private readonly IServiceProvider _serviceProvider;
+    private readonly ITaskbarEdgeService _edgeService;
     private readonly ILogger<SettingsViewModel>? _logger;
 
     public AppConfig Config => _settingsManager.Current;
@@ -36,6 +37,18 @@ public partial class SettingsViewModel : ObservableObject
     /// enable/disable state of the third layout radio in Settings.
     /// </summary>
     public bool IsDeskbandSupported => Config.IsDeskbandSupported;
+
+    /// <summary>
+    /// Whether Deskband can be entered now: the OS supports it and the primary taskbar is at
+    /// the bottom of the screen (where a deskband can attach).
+    /// </summary>
+    public bool IsDeskbandAvailable => WidgetViewModel.IsDeskbandAvailable(Config.IsDeskbandSupported, _edgeService.PrimaryEdge);
+
+    /// <summary>
+    /// True only when the OS supports Deskband but the primary taskbar isn't at the bottom,
+    /// which is what the "Requires the taskbar at the bottom" hint explains.
+    /// </summary>
+    public bool IsDeskbandEdgeBlocked => Config.IsDeskbandSupported && !IsDeskbandAvailable;
 
     public ObservableCollection<MetricOption> MetricOptions { get; } = new();
 
@@ -78,14 +91,24 @@ public partial class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(ISettingsManager settingsManager, IProviderManager providerManager,
         IClaudeSession claudeSession, IOpenCodeSession openCodeSession, IStartupManager startupManager,
-        IServiceProvider serviceProvider, UpdateViewModel updates, ILogger<SettingsViewModel>? logger = null)
+        IServiceProvider serviceProvider, UpdateViewModel updates, ITaskbarEdgeService edgeService,
+        ILogger<SettingsViewModel>? logger = null)
     {
         _settingsManager = settingsManager;
         _providerManager = providerManager;
         _startupManager = startupManager;
         _serviceProvider = serviceProvider;
+        _edgeService = edgeService;
         _logger = logger;
         Updates = updates;
+
+        // The edge can change while the window is open (user moves the taskbar), and this VM is
+        // an app-lifetime singleton, so it stays subscribed.
+        _edgeService.Changed += (s, e) =>
+        {
+            OnPropertyChanged(nameof(IsDeskbandAvailable));
+            OnPropertyChanged(nameof(IsDeskbandEdgeBlocked));
+        };
 
         // Fetch right away after a login/logout so the new provider's metrics show up (and
         // appear in the Metrics tab) without waiting for the next poll tick.

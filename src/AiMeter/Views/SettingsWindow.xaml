@@ -90,11 +90,13 @@
                                     <RadioButton Content="Taskbar (docked)" Margin="0,0,14,0"
                                                  IsChecked="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Taskbar}}" />
                                     <RadioButton Content="Deskband (in taskbar)"
-                                                 IsEnabled="{Binding IsDeskbandSupported}"
+                                                 IsEnabled="{Binding IsDeskbandAvailable}"
                                                  IsChecked="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Deskband}}" />
                                 </StackPanel>
                                 <TextBlock Text="Deskband mode requires Windows 11 24H2 (build 26100) or later." Style="{StaticResource HintText}"
                                            Visibility="{Binding IsDeskbandSupported, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                                <TextBlock Text="Requires the taskbar at the bottom of the screen." Style="{StaticResource HintText}"
+                                           Visibility="{Binding IsDeskbandEdgeBlocked, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             </StackPanel>
                         </Border>
 

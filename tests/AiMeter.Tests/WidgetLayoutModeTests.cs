@@ -38,4 +38,28 @@ public class WidgetLayoutModeTests
         WidgetViewModel.NextLayoutMode(WidgetLayoutMode.Deskband, deskbandSupported: true)
             .Should().Be(WidgetLayoutMode.Compact);
     }
+
+    [Fact]
+    public void IsDeskbandAvailable_true_when_os_supported_and_primary_edge_is_bottom()
+    {
+        WidgetViewModel.IsDeskbandAvailable(osSupported: true, TaskbarEdge.Bottom)
+            .Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(TaskbarEdge.Left)]
+    [InlineData(TaskbarEdge.Top)]
+    [InlineData(TaskbarEdge.Right)]
+    public void IsDeskbandAvailable_false_when_os_supported_but_primary_edge_is_not_bottom(TaskbarEdge edge)
+    {
+        WidgetViewModel.IsDeskbandAvailable(osSupported: true, edge)
+            .Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsDeskbandAvailable_false_when_os_unsupported_even_at_bottom()
+    {
+        WidgetViewModel.IsDeskbandAvailable(osSupported: false, TaskbarEdge.Bottom)
+            .Should().BeFalse();
+    }
 }

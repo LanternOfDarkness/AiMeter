@@ -1,10 +1,12 @@
 using System;
 using System.ComponentModel;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using AiMeter.Models;
 using AiMeter.ViewModels;
 using AiMeter.Views;
+using Microsoft.Extensions.Logging;
 
 namespace AiMeter.Managers;
 
@@ -20,6 +22,8 @@ public sealed class WidgetHostManager : IDisposable
     private readonly WidgetWindow _floating;
     private readonly WidgetViewModel _viewModel;
     private readonly ISettingsManager _settingsManager;
+    private readonly ITaskbarEdgeService _edgeService;
+    private readonly ILogger<WidgetHostManager>? _logger;
     private DeskbandWidgetWindow? _deskband;
 
     // Guards the async mode-switch / recreation paths against re-entrancy: both run on the UI
@@ -28,12 +32,21 @@ public sealed class WidgetHostManager : IDisposable
     private bool _switching;
     private bool _disposed;
 
-    public WidgetHostManager(WidgetWindow floating, WidgetViewModel viewModel, ISettingsManager settingsManager)
+    // Session-only latch: once an attach attempt fails (shell replacement, hung library),
+    // Deskband is not retried until the next app start, so the user isn't left with no widget.
+    private bool _deskbandUnavailable;
+
+    public WidgetHostManager(WidgetWindow floating, WidgetViewModel viewModel,
+        ISettingsManager settingsManager, ITaskbarEdgeService edgeService,
+        ILogger<WidgetHostManager>? logger = null)
     {
         _floating = floating;
         _viewModel = viewModel;
         _settingsManager = settingsManager;
+        _edgeService = edgeService;
+        _logger = logger;
         _settingsManager.Current.PropertyChanged += OnConfigChanged;
+        _edgeService.Changed += OnEdgeChanged;
     }
 
     /// <summary>Applies the persisted layout mode at startup.</summary>
@@ -65,16 +78,26 @@ public sealed class WidgetHostManager : IDisposable
         }
     }
 
+    private void OnEdgeChanged(object? sender, EventArgs e) => ApplyMode();
+
     /// <summary>
-    /// The mode actually in force. Deskband requires 24H2+; if the config asks for it on an
-    /// older OS (e.g. a settings file copied from another machine), fall back to Taskbar.
+    /// The mode actually in force. Deskband requires 24H2+, a bottom primary taskbar (the edge
+    /// a deskband attaches to) and no failed attach this session; otherwise, if the config asks
+    /// for Deskband, fall back to Taskbar. Non-Deskband configs pass through unchanged.
     /// </summary>
     private WidgetLayoutMode EffectiveMode()
     {
         var config = _settingsManager.Current;
-        return config.WidgetLayoutMode == WidgetLayoutMode.Deskband && !config.IsDeskbandSupported
-            ? WidgetLayoutMode.Taskbar
-            : config.WidgetLayoutMode;
+        if (config.WidgetLayoutMode != WidgetLayoutMode.Deskband)
+        {
+            return config.WidgetLayoutMode;
+        }
+
+        return config.IsDeskbandSupported
+            && !_deskbandUnavailable
+            && WidgetViewModel.IsDeskbandAvailable(config.IsDeskbandSupported, _edgeService.PrimaryEdge)
+            ? WidgetLayoutMode.Deskband
+            : WidgetLayoutMode.Taskbar;
     }
 
     private async void ApplyMode()
@@ -91,10 +114,13 @@ public sealed class WidgetHostManager : IDisposable
 
                 if (_deskband is null)
                 {
-                    await CreateAndAttachDeskbandAsync();
+                    // On failure this latches Taskbar for the session, so the re-evaluation
+                    // below takes the fallback branch and shows the floating window.
+                    await TryCreateAndAttachDeskbandAsync();
                 }
             }
-            else
+
+            if (EffectiveMode() != WidgetLayoutMode.Deskband)
             {
                 DisposeDeskband();
                 _floating.IsUserHidden = false;
@@ -107,13 +133,33 @@ public sealed class WidgetHostManager : IDisposable
         }
     }
 
-    private async Task CreateAndAttachDeskbandAsync()
+    /// <summary>
+    /// Creates the deskband host and waits for the library to report its layout ready, with a
+    /// bounded timeout so a shell replacement that never completes can't hang the switch.
+    /// A failure (timeout, cancellation or any exception) latches Taskbar for this session and
+    /// returns false; it never propagates.
+    /// </summary>
+    private async Task<bool> TryCreateAndAttachDeskbandAsync()
     {
-        var window = new DeskbandWidgetWindow(_viewModel);
-        window.RecreationRequired += OnRecreationRequired;
-        _deskband = window;
-        await window.PrepareAsync();
-        window.Show();
+        try
+        {
+            var window = new DeskbandWidgetWindow(_viewModel);
+            window.RecreationRequired += OnRecreationRequired;
+            _deskband = window;
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await window.PrepareAsync().WaitAsync(cts.Token);
+            window.Show();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Deskband attach failed; falling back to Taskbar for this session.");
+            _deskbandUnavailable = true;
+            DisposeDeskband();
+            _floating.IsUserHidden = false;
+            _floating.Show();
+            return false;
+        }
     }
 
     /// <summary>
@@ -129,7 +175,7 @@ public sealed class WidgetHostManager : IDisposable
             DisposeDeskband();
             if (EffectiveMode() == WidgetLayoutMode.Deskband)
             {
-                await CreateAndAttachDeskbandAsync();
+                await TryCreateAndAttachDeskbandAsync();
             }
         }
         finally
@@ -154,6 +200,7 @@ public sealed class WidgetHostManager : IDisposable
         _disposed = true;
 
         _settingsManager.Current.PropertyChanged -= OnConfigChanged;
+        _edgeService.Changed -= OnEdgeChanged;
         DisposeDeskband();
     }
 }

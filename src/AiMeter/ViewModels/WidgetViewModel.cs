@@ -16,6 +16,7 @@ public partial class WidgetViewModel : ObservableObject
     private readonly IProviderManager _providerManager;
     private readonly ISettingsManager _settingsManager;
     private readonly SettingsWindow _settingsWindow;
+    private readonly ITaskbarEdgeService _edgeService;
     private readonly DispatcherTimer _clockTimer;
 
     public ObservableCollection<UsageMetric> Metrics => _providerManager.Metrics;
@@ -58,11 +59,13 @@ public partial class WidgetViewModel : ObservableObject
     [ObservableProperty]
     private DateTime _now = DateTime.Now;
 
-    public WidgetViewModel(IProviderManager providerManager, ISettingsManager settingsManager, SettingsWindow settingsWindow)
+    public WidgetViewModel(IProviderManager providerManager, ISettingsManager settingsManager,
+        SettingsWindow settingsWindow, ITaskbarEdgeService edgeService)
     {
         _providerManager = providerManager;
         _settingsManager = settingsManager;
         _settingsWindow = settingsWindow;
+        _edgeService = edgeService;
 
         _providerManager.Metrics.CollectionChanged += (s, e) =>
         {
@@ -133,14 +136,23 @@ public partial class WidgetViewModel : ObservableObject
     [RelayCommand]
     private void ToggleLayout()
     {
-        Config.WidgetLayoutMode = NextLayoutMode(Config.WidgetLayoutMode, Config.IsDeskbandSupported);
+        Config.WidgetLayoutMode = NextLayoutMode(
+            Config.WidgetLayoutMode,
+            IsDeskbandAvailable(Config.IsDeskbandSupported, _edgeService.PrimaryEdge));
         _settingsManager.Save();
     }
 
     /// <summary>
+    /// Whether Deskband mode can be entered now: the OS must be able to host it and the
+    /// primary taskbar (the one a deskband attaches to) must be at the bottom of the screen.
+    /// </summary>
+    public static bool IsDeskbandAvailable(bool osSupported, Models.TaskbarEdge primaryEdge) =>
+        osSupported && primaryEdge == Models.TaskbarEdge.Bottom;
+
+    /// <summary>
     /// Cycles the layout modes in order <c>Compact → Taskbar → (Deskband) → Compact</c>.
-    /// Deskband is skipped entirely when the OS can't host it, so an unsupported machine
-    /// alternates Compact/Taskbar exactly as before.
+    /// Deskband is skipped when it isn't available (OS can't host it, or the primary taskbar
+    /// isn't at the bottom), so such a machine alternates Compact/Taskbar exactly as before.
     /// </summary>
     public static WidgetLayoutMode NextLayoutMode(WidgetLayoutMode current, bool deskbandSupported) => current switch
     {
