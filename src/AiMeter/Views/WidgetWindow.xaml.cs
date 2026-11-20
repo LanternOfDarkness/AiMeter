@@ -18,6 +18,11 @@ public partial class WidgetWindow : Window
     private readonly ITaskbarEdgeService _edgeService;
     private bool _isHovered;
     private bool _positionApplied;
+
+    // The effective mode rendered before the latest change. A Deskband -> Taskbar fallback is
+    // the only transition that re-anchors the dock; Compact keeps its position.
+    private WidgetLayoutMode _lastEffectiveMode;
+
     private HwndSource? _hwndSource;
 
     // "Game mode": true while the widget is click-through (WS_EX_TRANSPARENT). Applied
@@ -147,6 +152,7 @@ public partial class WidgetWindow : Window
         InitializeComponent();
         DataContext = viewModel;
         _viewModel = viewModel;
+        _lastEffectiveMode = viewModel.EffectiveLayoutMode;
         _edgeService = edgeService;
         _edgeService.Changed += EdgeService_Changed;
 
@@ -706,7 +712,13 @@ public partial class WidgetWindow : Window
     {
         if (e.PropertyName == nameof(WidgetViewModel.EffectiveLayoutMode))
         {
+            var previous = _lastEffectiveMode;
+            _lastEffectiveMode = _viewModel.EffectiveLayoutMode;
             ApplyModeBehavior();
+            if (previous == WidgetLayoutMode.Deskband && _lastEffectiveMode == WidgetLayoutMode.Taskbar)
+            {
+                RestoreDockOffset();
+            }
         }
     }
 
