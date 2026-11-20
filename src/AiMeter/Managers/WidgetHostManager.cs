@@ -34,6 +34,10 @@ public sealed class WidgetHostManager : IDisposable
     // Set when a mode change arrives while a switch is in flight (the deskband attach can take
     // up to 10s); re-runs the switch once afterwards so the change isn't dropped.
     private bool _applyAgain;
+
+    // Set when the library asks for a recreation while a switch is in flight; replayed once
+    // afterwards (and preferred over a queued apply, see EndSwitch).
+    private bool _recreatePending;
     private bool _disposed;
 
     public WidgetHostManager(WidgetWindow floating, WidgetViewModel viewModel,
@@ -173,36 +177,44 @@ public sealed class WidgetHostManager : IDisposable
 
     /// <summary>
     /// The library recreated the taskbar window (e.g. Explorer restarted). Rebuild the host
-    /// against the new taskbar HWND when we're still in Deskband mode.
+    /// against the new taskbar HWND. A recreation that arrives during a switch is queued and
+    /// replayed by <see cref="EndSwitch"/> instead of starting a second overlapping pass.
     /// </summary>
-    private async void OnRecreationRequired(object? sender, EventArgs e)
+    private void OnRecreationRequired(object? sender, EventArgs e)
     {
-        if (_disposed || _switching) return;
-        _switching = true;
-        try
+        if (_disposed) return;
+        if (_switching)
         {
-            DisposeDeskband();
-            if (EffectiveMode() == WidgetLayoutMode.Deskband)
-            {
-                await TryCreateAndAttachDeskbandAsync();
-            }
+            _recreatePending = true;
+            return;
         }
-        finally
-        {
-            EndSwitch();
-        }
+
+        DisposeDeskband();
+        ApplyMode();
     }
 
     /// <summary>
-    /// Single exit path for both switch holders: releases <c>_switching</c> and, if a mode or
-    /// edge change arrived meanwhile, runs one queued <see cref="ApplyMode"/> (bounded - that
-    /// pass drains the latch again). A no-op after disposal.
+    /// Single exit path for both switch holders: releases <c>_switching</c> and replays the
+    /// queued work. A queued recreation wins over a queued apply because the recreation pass
+    /// re-evaluates the mode itself; otherwise one queued <see cref="ApplyMode"/> runs (bounded -
+    /// that pass drains the latch again). A no-op after disposal.
     /// </summary>
     private void EndSwitch()
     {
         _switching = false;
 
-        if (_disposed || !_applyAgain) return;
+        if (_disposed) return;
+
+        if (_recreatePending)
+        {
+            _recreatePending = false;
+            _applyAgain = false;
+            DisposeDeskband();
+            ApplyMode();
+            return;
+        }
+
+        if (!_applyAgain) return;
 
         _applyAgain = false;
         ApplyMode();
