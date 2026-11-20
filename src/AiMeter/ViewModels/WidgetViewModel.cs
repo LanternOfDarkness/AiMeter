@@ -16,7 +16,7 @@ public partial class WidgetViewModel : ObservableObject
     private readonly IProviderManager _providerManager;
     private readonly ISettingsManager _settingsManager;
     private readonly SettingsWindow _settingsWindow;
-    private readonly ITaskbarEdgeService _edgeService;
+    private readonly IDeskbandAvailability _deskbandAvailability;
     private readonly DispatcherTimer _clockTimer;
 
     public ObservableCollection<UsageMetric> Metrics => _providerManager.Metrics;
@@ -68,12 +68,12 @@ public partial class WidgetViewModel : ObservableObject
     private DateTime _now = DateTime.Now;
 
     public WidgetViewModel(IProviderManager providerManager, ISettingsManager settingsManager,
-        SettingsWindow settingsWindow, ITaskbarEdgeService edgeService)
+        SettingsWindow settingsWindow, IDeskbandAvailability deskbandAvailability)
     {
         _providerManager = providerManager;
         _settingsManager = settingsManager;
         _settingsWindow = settingsWindow;
-        _edgeService = edgeService;
+        _deskbandAvailability = deskbandAvailability;
         _effectiveLayoutMode = Config.WidgetLayoutMode;
 
         _providerManager.Metrics.CollectionChanged += (s, e) =>
@@ -147,16 +147,17 @@ public partial class WidgetViewModel : ObservableObject
     {
         Config.WidgetLayoutMode = NextLayoutMode(
             EffectiveLayoutMode,
-            IsDeskbandAvailable(Config.IsDeskbandSupported, _edgeService.PrimaryEdge));
+            _deskbandAvailability.IsAvailable);
         _settingsManager.Save();
     }
 
     /// <summary>
-    /// Whether Deskband mode can be entered now: the OS must be able to host it and the
-    /// primary taskbar (the one a deskband attaches to) must be at the bottom of the screen.
+    /// Whether Deskband mode can be entered now: the OS must be able to host it, the primary
+    /// taskbar (the one a deskband attaches to) must be at the bottom of the screen, and no
+    /// attach may have failed this session.
     /// </summary>
-    public static bool IsDeskbandAvailable(bool osSupported, Models.TaskbarEdge primaryEdge) =>
-        osSupported && primaryEdge == Models.TaskbarEdge.Bottom;
+    public static bool IsDeskbandAvailable(bool osSupported, Models.TaskbarEdge primaryEdge, bool latched) =>
+        osSupported && primaryEdge == Models.TaskbarEdge.Bottom && !latched;
 
     /// <summary>
     /// Cycles the layout modes in order <c>Compact → Taskbar → (Deskband) → Compact</c>.

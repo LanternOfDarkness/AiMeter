@@ -24,14 +24,14 @@ public class SettingsViewModelResyncTests
         => BuildVm(settings, manager, new FakeStartupManager());
 
     private static SettingsViewModel BuildVm(FakeSettingsManager settings, ProviderManager manager, FakeStartupManager startup,
-        UpdateViewModel? updates = null)
+        UpdateViewModel? updates = null, IDeskbandAvailability? availability = null)
     {
         var session = new FakeClaudeSession();
         var openCodeSession = new FakeOpenCodeSession();
         var sp = new FakeServiceProvider();
         updates ??= new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
         return new SettingsViewModel(settings, manager, session, openCodeSession, startup, sp, updates,
-            new FakeTaskbarEdgeService());
+            availability ?? new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
     }
 
     [Fact]
@@ -79,6 +79,24 @@ public class SettingsViewModelResyncTests
         vm.MetricOptions.Single(o => o.Name == "A").IsSelected.Should().BeTrue();
         vm.MetricOptions.Single(o => o.Name == "B").IsSelected.Should().BeFalse();
         vm.MetricOptions.Single(o => o.Name == "C").IsSelected.Should().BeFalse();
+    }
+
+    [Fact]
+    public void MarkUnavailable_raises_property_changed_for_availability_and_latch()
+    {
+        var settings = new FakeSettingsManager();
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var availability = new DeskbandAvailability(new FakeTaskbarEdgeService(), settings);
+        var vm = BuildVm(settings, manager, new FakeStartupManager(), availability: availability);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
+        vm.IsDeskbandEdgeBlocked.Should().BeFalse();
+
+        availability.MarkUnavailable();
+
+        changed.Should().Contain(nameof(SettingsViewModel.IsDeskbandAvailable));
+        changed.Should().Contain(nameof(SettingsViewModel.IsDeskbandLatched));
+        vm.IsDeskbandEdgeBlocked.Should().BeFalse("a latched deskband shows the attach-failure hint instead");
     }
 
     [Fact]

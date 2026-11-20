@@ -24,7 +24,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IProviderManager _providerManager;
     private readonly IStartupManager _startupManager;
     private readonly IServiceProvider _serviceProvider;
-    private readonly ITaskbarEdgeService _edgeService;
+    private readonly IDeskbandAvailability _deskbandAvailability;
     private readonly ILogger<SettingsViewModel>? _logger;
 
     public AppConfig Config => _settingsManager.Current;
@@ -39,16 +39,21 @@ public partial class SettingsViewModel : ObservableObject
     public bool IsDeskbandSupported => Config.IsDeskbandSupported;
 
     /// <summary>
-    /// Whether Deskband can be entered now: the OS supports it and the primary taskbar is at
-    /// the bottom of the screen (where a deskband can attach).
+    /// Whether Deskband can be entered now: the OS supports it, the primary taskbar is at the
+    /// bottom of the screen (where a deskband can attach) and no attach failed this session.
     /// </summary>
-    public bool IsDeskbandAvailable => WidgetViewModel.IsDeskbandAvailable(Config.IsDeskbandSupported, _edgeService.PrimaryEdge);
+    public bool IsDeskbandAvailable => _deskbandAvailability.IsAvailable;
 
     /// <summary>
-    /// True only when the OS supports Deskband but the primary taskbar isn't at the bottom,
-    /// which is what the "Requires the taskbar at the bottom" hint explains.
+    /// True once a deskband attach failed this session; Deskband is not retried until restart.
     /// </summary>
-    public bool IsDeskbandEdgeBlocked => Config.IsDeskbandSupported && !IsDeskbandAvailable;
+    public bool IsDeskbandLatched => _deskbandAvailability.IsLatched;
+
+    /// <summary>
+    /// True only when the OS supports Deskband, no attach has failed, and the primary taskbar
+    /// isn't at the bottom, which is what the "Requires the taskbar at the bottom" hint explains.
+    /// </summary>
+    public bool IsDeskbandEdgeBlocked => Config.IsDeskbandSupported && !IsDeskbandLatched && !IsDeskbandAvailable;
 
     public ObservableCollection<MetricOption> MetricOptions { get; } = new();
 
@@ -91,23 +96,24 @@ public partial class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(ISettingsManager settingsManager, IProviderManager providerManager,
         IClaudeSession claudeSession, IOpenCodeSession openCodeSession, IStartupManager startupManager,
-        IServiceProvider serviceProvider, UpdateViewModel updates, ITaskbarEdgeService edgeService,
+        IServiceProvider serviceProvider, UpdateViewModel updates, IDeskbandAvailability deskbandAvailability,
         ILogger<SettingsViewModel>? logger = null)
     {
         _settingsManager = settingsManager;
         _providerManager = providerManager;
         _startupManager = startupManager;
         _serviceProvider = serviceProvider;
-        _edgeService = edgeService;
+        _deskbandAvailability = deskbandAvailability;
         _logger = logger;
         Updates = updates;
 
-        // The edge can change while the window is open (user moves the taskbar), and this VM is
-        // an app-lifetime singleton, so it stays subscribed.
-        _edgeService.Changed += (s, e) =>
+        // The availability can change while the window is open (user moves the taskbar, or a
+        // deskband attach fails), and this VM is an app-lifetime singleton, so it stays subscribed.
+        _deskbandAvailability.Changed += (s, e) =>
         {
             OnPropertyChanged(nameof(IsDeskbandAvailable));
             OnPropertyChanged(nameof(IsDeskbandEdgeBlocked));
+            OnPropertyChanged(nameof(IsDeskbandLatched));
         };
 
         // Fetch right away after a login/logout so the new provider's metrics show up (and

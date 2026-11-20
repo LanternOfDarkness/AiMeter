@@ -22,7 +22,7 @@ public sealed class WidgetHostManager : IDisposable
     private readonly WidgetWindow _floating;
     private readonly WidgetViewModel _viewModel;
     private readonly ISettingsManager _settingsManager;
-    private readonly ITaskbarEdgeService _edgeService;
+    private readonly IDeskbandAvailability _availability;
     private readonly ILogger<WidgetHostManager>? _logger;
     private DeskbandWidgetWindow? _deskband;
 
@@ -36,21 +36,17 @@ public sealed class WidgetHostManager : IDisposable
     private bool _applyAgain;
     private bool _disposed;
 
-    // Session-only latch: once an attach attempt fails (shell replacement, hung library),
-    // Deskband is not retried until the next app start, so the user isn't left with no widget.
-    private bool _deskbandUnavailable;
-
     public WidgetHostManager(WidgetWindow floating, WidgetViewModel viewModel,
-        ISettingsManager settingsManager, ITaskbarEdgeService edgeService,
+        ISettingsManager settingsManager, IDeskbandAvailability availability,
         ILogger<WidgetHostManager>? logger = null)
     {
         _floating = floating;
         _viewModel = viewModel;
         _settingsManager = settingsManager;
-        _edgeService = edgeService;
+        _availability = availability;
         _logger = logger;
         _settingsManager.Current.PropertyChanged += OnConfigChanged;
-        _edgeService.Changed += OnEdgeChanged;
+        _availability.Changed += OnEdgeChanged;
     }
 
     /// <summary>Applies the persisted layout mode at startup.</summary>
@@ -97,9 +93,7 @@ public sealed class WidgetHostManager : IDisposable
             return config.WidgetLayoutMode;
         }
 
-        return config.IsDeskbandSupported
-            && !_deskbandUnavailable
-            && WidgetViewModel.IsDeskbandAvailable(config.IsDeskbandSupported, _edgeService.PrimaryEdge)
+        return _availability.IsAvailable
             ? WidgetLayoutMode.Deskband
             : WidgetLayoutMode.Taskbar;
     }
@@ -168,7 +162,7 @@ public sealed class WidgetHostManager : IDisposable
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Deskband attach failed; falling back to Taskbar for this session.");
-            _deskbandUnavailable = true;
+            _availability.MarkUnavailable();
             DisposeDeskband();
             _viewModel.EffectiveLayoutMode = WidgetLayoutMode.Taskbar;
             _floating.IsUserHidden = false;
@@ -230,7 +224,7 @@ public sealed class WidgetHostManager : IDisposable
         _disposed = true;
 
         _settingsManager.Current.PropertyChanged -= OnConfigChanged;
-        _edgeService.Changed -= OnEdgeChanged;
+        _availability.Changed -= OnEdgeChanged;
         DisposeDeskband();
     }
 }
