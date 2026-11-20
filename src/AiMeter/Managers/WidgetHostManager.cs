@@ -170,6 +170,7 @@ public sealed class WidgetHostManager : IDisposable
             _logger?.LogWarning(ex, "Deskband attach failed; falling back to Taskbar for this session.");
             _deskbandUnavailable = true;
             DisposeDeskband();
+            _viewModel.EffectiveLayoutMode = WidgetLayoutMode.Taskbar;
             _floating.IsUserHidden = false;
             _floating.Show();
             return false;
