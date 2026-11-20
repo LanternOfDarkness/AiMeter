@@ -149,23 +149,36 @@ public sealed class WidgetHostManager : IDisposable
     /// Creates the deskband host and waits for the library to report its layout ready, with a
     /// bounded timeout so a shell replacement that never completes can't hang the switch.
     /// A failure (timeout, cancellation or any exception) latches Taskbar for this session and
-    /// returns false; it never propagates.
+    /// returns false; it never propagates. A fault after the timeout is logged.
     /// </summary>
     private async Task<bool> TryCreateAndAttachDeskbandAsync()
     {
+        DeskbandWidgetWindow? window = null;
+        Task? prepare = null;
         try
         {
-            var window = new DeskbandWidgetWindow(_viewModel);
+            window = new DeskbandWidgetWindow(_viewModel);
             window.RecreationRequired += OnRecreationRequired;
             _deskband = window;
+
+            // The library has no cancellable overload: WaitAsync only stops waiting, the attach
+            // itself keeps running, so its task is kept to observe a failure after the timeout.
+            prepare = window.PrepareAsync();
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            await window.PrepareAsync().WaitAsync(cts.Token);
+            await prepare.WaitAsync(cts.Token);
             window.Show();
             return true;
         }
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Deskband attach failed; falling back to Taskbar for this session.");
+            if (prepare is { IsCompleted: false })
+            {
+                _ = prepare.ContinueWith(
+                    t => _logger?.LogWarning(t.Exception, "Deskband attach failed after the switch timed out."),
+                    TaskContinuationOptions.OnlyOnFaulted);
+            }
+
             _availability.MarkUnavailable();
             DisposeDeskband();
             _viewModel.EffectiveLayoutMode = WidgetLayoutMode.Taskbar;
