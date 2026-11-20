@@ -157,6 +157,12 @@ public partial class WidgetViewModel : ObservableObject
     [ObservableProperty]
     private TaskbarEdge _taskbarEdge = Models.TaskbarEdge.Bottom;
 
+    /// <summary>True when the taskbar is docked to the left or right screen edge.</summary>
+    public bool IsVerticalTaskbar => TaskbarEdge is Models.TaskbarEdge.Left or Models.TaskbarEdge.Right;
+
+    /// <summary>Relays the derived vertical-dock flag whenever the edge changes.</summary>
+    partial void OnTaskbarEdgeChanged(Models.TaskbarEdge value) => OnPropertyChanged(nameof(IsVerticalTaskbar));
+
     /// <summary>
     /// Decides which saved-position field to write: Taskbar mode saves only the coordinate
     /// along the docked edge (WidgetLeft for a horizontal taskbar, TaskbarDockTop for a

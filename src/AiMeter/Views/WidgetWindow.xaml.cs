@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using AiMeter.Managers;
 using AiMeter.Models;
 using AiMeter.ViewModels;
 using AiMeter.Windowing;
@@ -14,6 +15,7 @@ namespace AiMeter.Views;
 public partial class WidgetWindow : Window
 {
     private readonly WidgetViewModel _viewModel;
+    private readonly ITaskbarEdgeService _edgeService;
     private bool _isHovered;
     private bool _positionApplied;
     private HwndSource? _hwndSource;
@@ -99,10 +101,8 @@ public partial class WidgetWindow : Window
         public uint flags;
     }
 
-    // Fallback Taskbar-mode height when the taskbar thickness can't be detected for the
-    // widget's current monitor (see GetTaskbarHeight) - robust edge detection (top/left/right
-    // taskbars) is a follow-up; this covers the common bottom-taskbar case directly.
-    private const double DefaultTaskbarHeight = 40;
+    // Height of the stacked hover pill; keeps a vertical dock from growing on hover.
+    private const double VerticalTaskbarMinHeight = 80;
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -142,11 +142,13 @@ public partial class WidgetWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
-    public WidgetWindow(WidgetViewModel viewModel)
+    public WidgetWindow(WidgetViewModel viewModel, ITaskbarEdgeService edgeService)
     {
         InitializeComponent();
         DataContext = viewModel;
         _viewModel = viewModel;
+        _edgeService = edgeService;
+        _edgeService.Changed += EdgeService_Changed;
 
         // SizeToContent means the window is still small (no metrics loaded yet) the
         // first time it's shown, then grows once data/format changes arrive - so
@@ -157,6 +159,7 @@ public partial class WidgetWindow : Window
         {
             _selfHealTimer?.Stop();
             RemoveForegroundHook();
+            _edgeService.Changed -= EdgeService_Changed;
             SystemParameters.StaticPropertyChanged -= SystemParameters_StaticPropertyChanged;
         };
 
@@ -338,28 +341,53 @@ public partial class WidgetWindow : Window
 
     /// <summary>
     /// Applies the current <see cref="WidgetLayoutMode"/>'s window behavior: Taskbar mode
-    /// gets a fixed height (docked to the physical bottom of the screen, overlapping the
-    /// taskbar - see <see cref="KeepOnScreen"/>) with only the width auto-sizing; Compact
-    /// mode auto-sizes both.
+    /// sizes the window to the detected taskbar (a fixed height along a horizontal
+    /// bottom/top dock, a fixed width along a vertical left/right one - see
+    /// <see cref="KeepOnScreen"/>); Compact mode auto-sizes both.
     /// </summary>
     private void ApplyModeBehavior()
     {
         if (_viewModel.Config.WidgetLayoutMode == WidgetLayoutMode.Taskbar)
         {
-            SizeToContent = SizeToContent.Width;
-            var height = GetTaskbarHeight();
-            Height = height;
+            var (monitor, work) = GetMonitorAndWorkBoundsForWindow();
+            var (edge, thickness) = _edgeService.DetectForMonitor(monitor, work);
+            _viewModel.TaskbarEdge = edge;
 
-            // SizeToContent="Width" still measures content's height with an effectively
-            // unconstrained pass and can silently grow the window past the explicit Height
-            // above if that content (metric columns, loading skeleton) wants more room -
-            // empirically confirmed via diagnostics, not just a documentation assumption.
-            // MaxHeight is a hard ceiling WPF's layout system does enforce, so it's what
-            // actually keeps the window pinned to the detected taskbar thickness.
-            MaxHeight = height;
+            if (edge is TaskbarEdge.Left or TaskbarEdge.Right)
+            {
+                // SizeToContent="Height" measures content's width with an effectively
+                // unconstrained pass, so MaxWidth is the hard ceiling that actually keeps the
+                // window at the taskbar thickness. MinHeight stops the stacked hover pill from
+                // growing the window on hover and firing SizeChanged.
+                SizeToContent = SizeToContent.Height;
+                Width = thickness;
+                MaxWidth = thickness;
+                MinHeight = VerticalTaskbarMinHeight;
+                ClearValue(HeightProperty);
+                ClearValue(MaxHeightProperty);
+            }
+            else
+            {
+                SizeToContent = SizeToContent.Width;
+                Height = thickness;
+
+                // SizeToContent="Width" still measures content's height with an effectively
+                // unconstrained pass and can silently grow the window past the explicit Height
+                // above if that content (metric columns, loading skeleton) wants more room -
+                // empirically confirmed via diagnostics, not just a documentation assumption.
+                // MaxHeight is a hard ceiling WPF's layout system does enforce, so it's what
+                // actually keeps the horizontal dock pinned to the taskbar thickness.
+                MaxHeight = thickness;
+                ClearValue(WidthProperty);
+                ClearValue(MaxWidthProperty);
+                ClearValue(MinHeightProperty);
+            }
         }
         else if (SizeToContent != SizeToContent.WidthAndHeight)
         {
+            ClearValue(WidthProperty);
+            ClearValue(MaxWidthProperty);
+            ClearValue(MinHeightProperty);
             ClearValue(HeightProperty);
             ClearValue(MaxHeightProperty);
             SizeToContent = SizeToContent.WidthAndHeight;
@@ -368,17 +396,30 @@ public partial class WidgetWindow : Window
         KeepOnScreen();
     }
 
-    /// <summary>
-    /// Detects the taskbar's thickness as MonitorBounds.Bottom - WorkArea.Bottom for the
-    /// widget's own monitor, so the docked widget matches it exactly. Only the bottom edge
-    /// is handled (the common case); a taskbar docked to the top/left/right falls back to a
-    /// fixed default rather than attempting full edge detection.
-    /// </summary>
-    private double GetTaskbarHeight()
+    /// <summary>Reads the taskbar edge for the widget's current monitor into the view model.</summary>
+    private void RefreshTaskbarEdge()
     {
         var (monitor, work) = GetMonitorAndWorkBoundsForWindow();
-        var thickness = monitor.Bottom - work.Bottom;
-        return thickness > 0 ? Math.Max(24, thickness) : DefaultTaskbarHeight;
+        _viewModel.TaskbarEdge = _edgeService.DetectForMonitor(monitor, work).Edge;
+    }
+
+    /// <summary>
+    /// Re-applies the dock when the taskbar's edge or thickness changes - including while the
+    /// floating window is hidden in Deskband mode, so it is already correct when shown again.
+    /// </summary>
+    private void EdgeService_Changed(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            var wasVertical = _viewModel.IsVerticalTaskbar;
+            RefreshTaskbarEdge();
+            if (wasVertical != _viewModel.IsVerticalTaskbar)
+            {
+                RestoreDockOffset();
+            }
+
+            ApplyModeBehavior();
+        });
     }
 
     private void StartSelfHealTimer()
@@ -406,10 +447,10 @@ public partial class WidgetWindow : Window
 
     /// <summary>
     /// Restores the saved position if the user has moved the widget before; otherwise
-    /// falls back to the bottom-right taskbar corner (Compact) or horizontally centered
-    /// (Taskbar). Only runs once so a later SizeChanged (e.g. a layout toggle) never snaps
-    /// the widget back. Taskbar mode never restores a saved Top - it's always docked - so
-    /// only WidgetLeft is meaningful there (see WidgetViewModel.PersistPosition).
+    /// falls back to the bottom-right taskbar corner (Compact) or centers along the docked
+    /// edge (Taskbar). Only runs once so a later SizeChanged (e.g. a layout toggle) never snaps
+    /// the widget back. Taskbar mode restores WidgetLeft on a horizontal dock and
+    /// TaskbarDockTop on a vertical one (see WidgetViewModel.PersistPosition).
     /// </summary>
     private void ApplyInitialPosition()
     {
@@ -420,8 +461,17 @@ public partial class WidgetWindow : Window
 
         if (config.WidgetLayoutMode == WidgetLayoutMode.Taskbar)
         {
+            RefreshTaskbarEdge();
             var (_, work) = GetMonitorAndWorkBoundsForWindow();
-            this.Left = config.WidgetLeft ?? work.Left + (work.Width - this.ActualWidth) / 2;
+            if (_viewModel.IsVerticalTaskbar)
+            {
+                this.Top = config.TaskbarDockTop ?? work.Top + (work.Height - this.ActualHeight) / 2;
+            }
+            else
+            {
+                this.Left = config.WidgetLeft ?? work.Left + (work.Width - this.ActualWidth) / 2;
+            }
+
             KeepOnScreen();
             return;
         }
@@ -438,6 +488,29 @@ public partial class WidgetWindow : Window
         }
     }
 
+    /// <summary>
+    /// Restores the offset along a newly vertical/horizontal dock axis. Each axis keeps its own
+    /// saved value, so switching between a horizontal and a vertical taskbar restores that axis
+    /// instead of dropping it. Never saves anything itself.
+    /// </summary>
+    private void RestoreDockOffset()
+    {
+        if (!_positionApplied || _viewModel.Config.WidgetLayoutMode != WidgetLayoutMode.Taskbar) return;
+
+        var config = _viewModel.Config;
+        var (_, work) = GetMonitorAndWorkBoundsForWindow();
+        if (_viewModel.IsVerticalTaskbar)
+        {
+            this.Top = config.TaskbarDockTop ?? work.Top + (work.Height - this.ActualHeight) / 2;
+        }
+        else
+        {
+            this.Left = config.WidgetLeft ?? work.Left + (work.Width - this.ActualWidth) / 2;
+        }
+
+        KeepOnScreen();
+    }
+
     private void AnchorToBottomRight()
     {
         var workArea = SystemParameters.WorkArea;
@@ -447,17 +520,17 @@ public partial class WidgetWindow : Window
 
     /// <summary>
     /// Re-anchors the widget after a size/position/mode change. In Taskbar mode this docks
-    /// flush to the physical bottom edge of the monitor - deliberately overlapping the
-    /// taskbar rather than floating just above it, matching Compact mode's existing "sits
-    /// over the taskbar" behavior. <c>Top</c> is actively re-forced back to the dock position
-    /// (not merely left alone), since <c>DragMove()</c> moves both axes and can't be
-    /// constrained mid-drag — and <c>Left</c> is clamped horizontally. In Compact mode it
-    /// clamps the current top-left into the full bounds of the widget's own monitor, without
-    /// re-anchoring, so the widget keeps the position the user dragged it to even as its size
-    /// changes. Clamping against the full monitor (not its work area) deliberately lets the
-    /// Compact widget sit over the taskbar too, while still stopping at the physical screen
-    /// edge; clamping against the window's own monitor (not just the primary) also stops a
-    /// widget on a secondary display from snapping back to the primary on every size change.
+    /// flush to the detected taskbar edge (bottom/top/left/right) - deliberately overlapping
+    /// the taskbar rather than floating just above it, matching Compact mode's existing "sits
+    /// over the taskbar" behavior. The axis across the edge is actively re-forced (not merely
+    /// left alone), since <c>DragMove()</c> moves both axes and can't be constrained mid-drag,
+    /// and the position along the edge is clamped there. In Compact mode it clamps the current
+    /// top-left into the full bounds of the widget's own monitor, without re-anchoring, so the
+    /// widget keeps the position the user dragged it to even as its size changes. Clamping
+    /// against the full monitor (not its work area) deliberately lets the Compact widget sit
+    /// over the taskbar too, while still stopping at the physical screen edge; clamping against
+    /// the window's own monitor (not just the primary) also stops a widget on a secondary
+    /// display from snapping back to the primary on every size change.
     /// </summary>
     private void KeepOnScreen()
     {
@@ -467,10 +540,13 @@ public partial class WidgetWindow : Window
 
         if (_viewModel.Config.WidgetLayoutMode == WidgetLayoutMode.Taskbar)
         {
-            this.Top = monitor.Bottom - this.ActualHeight;
-
-            var maxDockLeft = monitor.Left + Math.Max(0, monitor.Width - this.ActualWidth);
-            this.Left = Math.Clamp(this.Left, monitor.Left, maxDockLeft);
+            var edge = _viewModel.TaskbarEdge;
+            var offset = _viewModel.IsVerticalTaskbar ? this.Top : this.Left;
+            var (left, top) = ScreenMath.DockPosition(
+                edge, monitor.Left, monitor.Top, monitor.Width, monitor.Height,
+                this.ActualWidth, this.ActualHeight, offset);
+            this.Left = left;
+            this.Top = top;
             return;
         }
 
