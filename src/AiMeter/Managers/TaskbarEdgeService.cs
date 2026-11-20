@@ -42,7 +42,9 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
     public TaskbarEdgeService()
     {
         _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-        (_primaryEdge, _primaryThickness) = ReadPrimary();
+        if (!TryQueryPrimary(out var edge, out var thickness))
+            (edge, thickness) = Fallback;
+        (_primaryEdge, _primaryThickness) = (edge, thickness);
 
         try
         {
@@ -91,15 +93,27 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
         _wndProc = null;
     }
 
-    private static (TaskbarEdge Edge, double Thickness) ReadPrimary()
+    /// <summary>
+    /// The last known primary reading: a fresh shell query when it succeeds, otherwise the
+    /// cached values (a transient shell failure must not fabricate a Bottom dock).
+    /// </summary>
+    private (TaskbarEdge Edge, double Thickness) ReadPrimary() =>
+        TryQueryPrimary(out var edge, out var thickness)
+            ? (edge, thickness)
+            : (_primaryEdge, _primaryThickness);
+
+    private static bool TryQueryPrimary(out TaskbarEdge edge, out double thickness)
     {
+        edge = TaskbarEdge.Bottom;
+        thickness = ScreenMath.DefaultTaskbarThickness;
+
         try
         {
             var data = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>() };
             if (SHAppBarMessage(ABM_GETTASKBARPOS, ref data) == 0)
-                return Fallback;
+                return false;
 
-            var edge = data.uEdge switch
+            var parsed = data.uEdge switch
             {
                 ABE_LEFT => TaskbarEdge.Left,
                 ABE_TOP => TaskbarEdge.Top,
@@ -108,21 +122,23 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
                 _ => (TaskbarEdge?)null
             };
 
-            if (edge is null)
-                return Fallback;
+            if (parsed is null)
+                return false;
 
-            var pixels = edge is TaskbarEdge.Left or TaskbarEdge.Right
+            var pixels = parsed is TaskbarEdge.Left or TaskbarEdge.Right
                 ? data.rc.Right - data.rc.Left
                 : data.rc.Bottom - data.rc.Top;
 
             var dpi = GetDpiForSystem();
             var scale = dpi == 0 ? 1.0 : dpi / 96.0;
 
-            return (edge.Value, ScreenMath.ClampDockThickness(edge.Value, pixels / scale));
+            edge = parsed.Value;
+            thickness = ScreenMath.ClampDockThickness(parsed.Value, pixels / scale);
+            return true;
         }
         catch
         {
-            return Fallback;
+            return false;
         }
     }
 
@@ -145,7 +161,9 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
         if (_disposed)
             return;
 
-        var (edge, thickness) = ReadPrimary();
+        if (!TryQueryPrimary(out var edge, out var thickness))
+            return;
+
         if (edge == _primaryEdge && Math.Abs(thickness - _primaryThickness) < 0.01)
             return;
 

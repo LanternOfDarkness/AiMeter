@@ -56,6 +56,14 @@ public partial class WidgetViewModel : ObservableObject
     /// </summary>
     public double DeskbandColumnMaxHeight => 2 * CompactRowHeight + 0.5;
 
+    /// <summary>
+    /// The layout actually in force: the configured mode, unless Deskband cannot run right now
+    /// (then Taskbar). Not persisted - the configured request stays on disk - and kept current
+    /// by <c>WidgetHostManager</c>, so the widget and window render and behave as what is live.
+    /// </summary>
+    [ObservableProperty]
+    private WidgetLayoutMode _effectiveLayoutMode;
+
     [ObservableProperty]
     private DateTime _now = DateTime.Now;
 
@@ -66,6 +74,7 @@ public partial class WidgetViewModel : ObservableObject
         _settingsManager = settingsManager;
         _settingsWindow = settingsWindow;
         _edgeService = edgeService;
+        _effectiveLayoutMode = Config.WidgetLayoutMode;
 
         _providerManager.Metrics.CollectionChanged += (s, e) =>
         {
@@ -137,7 +146,7 @@ public partial class WidgetViewModel : ObservableObject
     private void ToggleLayout()
     {
         Config.WidgetLayoutMode = NextLayoutMode(
-            Config.WidgetLayoutMode,
+            EffectiveLayoutMode,
             IsDeskbandAvailable(Config.IsDeskbandSupported, _edgeService.PrimaryEdge));
         _settingsManager.Save();
     }
@@ -196,7 +205,7 @@ public partial class WidgetViewModel : ObservableObject
     public void PersistPosition(double left, double top)
     {
         var (widgetLeft, widgetTop, taskbarDockTop) =
-            ResolvePersistedPosition(Config.WidgetLayoutMode, TaskbarEdge, left, top);
+            ResolvePersistedPosition(EffectiveLayoutMode, TaskbarEdge, left, top);
 
         if (widgetLeft is not null)
         {

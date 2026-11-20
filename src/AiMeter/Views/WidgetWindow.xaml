@@ -47,7 +47,7 @@
                 <!-- Taskbar mode's fixed, short window height leaves little room for the
                      hover pill - shrink the icons so the pill fits without growing the
                      window past the detected taskbar thickness. -->
-                <DataTrigger Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar">
+                <DataTrigger Binding="{Binding EffectiveLayoutMode}" Value="Taskbar">
                     <Setter Property="Width" Value="16" />
                     <Setter Property="Height" Value="16" />
                     <Setter Property="FontSize" Value="9" />
@@ -76,7 +76,7 @@
                      though the window itself is flush against the taskbar - reading as a
                      gap. All three shrink to near nothing here, and only the top corners
                      stay rounded so the bottom reads as flush-docked. -->
-                <DataTrigger Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar">
+                <DataTrigger Binding="{Binding EffectiveLayoutMode}" Value="Taskbar">
                     <Setter Property="Margin" Value="0,1,0,0" />
                     <Setter Property="CornerRadius" Value="6,6,0,0" />
                     <Setter Property="Padding" Value="3,0,3,0" />
@@ -87,7 +87,7 @@
                      still come from the Taskbar trigger above. -->
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar" />
+                        <Condition Binding="{Binding EffectiveLayoutMode}" Value="Taskbar" />
                         <Condition Binding="{Binding TaskbarEdge}" Value="{x:Static models:TaskbarEdge.Left}" />
                     </MultiDataTrigger.Conditions>
                     <Setter Property="CornerRadius" Value="0,6,6,0" />
@@ -95,7 +95,7 @@
                 </MultiDataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar" />
+                        <Condition Binding="{Binding EffectiveLayoutMode}" Value="Taskbar" />
                         <Condition Binding="{Binding TaskbarEdge}" Value="{x:Static models:TaskbarEdge.Right}" />
                     </MultiDataTrigger.Conditions>
                     <Setter Property="CornerRadius" Value="6,0,0,6" />
@@ -103,7 +103,7 @@
                 </MultiDataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar" />
+                        <Condition Binding="{Binding EffectiveLayoutMode}" Value="Taskbar" />
                         <Condition Binding="{Binding TaskbarEdge}" Value="{x:Static models:TaskbarEdge.Top}" />
                     </MultiDataTrigger.Conditions>
                     <Setter Property="CornerRadius" Value="0,0,6,6" />
@@ -138,7 +138,7 @@
 
             <!-- Compact mode: a slim vertical strip of thin bars. -->
             <Grid DockPanel.Dock="Top"
-                  Visibility="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Compact}}">
+                  Visibility="{Binding EffectiveLayoutMode, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Compact}}">
 
                 <!-- Loading skeleton: shown until the first poll completes or when no metrics are loaded. -->
                 <StackPanel Margin="14,4,14,4" Opacity="0.45"
@@ -183,7 +183,7 @@
             <!-- Taskbar mode: one narrow vertical-fill column per metric, docked to the
                  bottom of the work area at taskbar height (see WidgetWindow.xaml.cs). -->
             <Grid DockPanel.Dock="Top"
-                  Visibility="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Taskbar}}">
+                  Visibility="{Binding EffectiveLayoutMode, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Taskbar}}">
 
                 <!-- Loading skeleton: placeholder columns sized like real metric cells - not a
                      single sliver, which would let SizeToContent collapse the window while
@@ -308,7 +308,7 @@
                                      still under the ~80px height budget. -->
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar" />
+                                        <Condition Binding="{Binding EffectiveLayoutMode}" Value="Taskbar" />
                                         <Condition Binding="{Binding IsVerticalTaskbar}" Value="True" />
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Orientation" Value="Vertical" />

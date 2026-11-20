@@ -4,7 +4,7 @@ using System.Windows;
 namespace AiMeter.Managers;
 
 /// <summary>
-/// Answers where the Windows taskbar is docked. The service owns a message-only window and
+/// Answers where the Windows taskbar is docked. The service owns a hidden top-level window and
 /// raises <see cref="Changed"/> when the primary taskbar's edge or thickness changes.
 /// </summary>
 public interface ITaskbarEdgeService

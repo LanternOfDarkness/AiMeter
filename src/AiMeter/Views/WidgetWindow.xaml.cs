@@ -160,12 +160,17 @@ public partial class WidgetWindow : Window
             _selfHealTimer?.Stop();
             RemoveForegroundHook();
             _edgeService.Changed -= EdgeService_Changed;
+            _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
             SystemParameters.StaticPropertyChanged -= SystemParameters_StaticPropertyChanged;
         };
 
         // Opacity depends on config (enabled/level) which can change live from the
         // settings slider, plus the transient hover state.
         _viewModel.Config.PropertyChanged += Config_PropertyChanged;
+
+        // The host manager resolves a config change into the effective mode; re-apply the
+        // window behavior once that resolved value lands.
+        _viewModel.PropertyChanged += ViewModel_PropertyChanged;
     }
 
     /// <summary>
@@ -347,7 +352,7 @@ public partial class WidgetWindow : Window
     /// </summary>
     private void ApplyModeBehavior()
     {
-        if (_viewModel.Config.WidgetLayoutMode == WidgetLayoutMode.Taskbar)
+        if (_viewModel.EffectiveLayoutMode == WidgetLayoutMode.Taskbar)
         {
             var (monitor, work) = GetMonitorAndWorkBoundsForWindow();
             var (edge, thickness) = _edgeService.DetectForMonitor(monitor, work);
@@ -463,7 +468,7 @@ public partial class WidgetWindow : Window
 
         var config = _viewModel.Config;
 
-        if (config.WidgetLayoutMode == WidgetLayoutMode.Taskbar)
+        if (_viewModel.EffectiveLayoutMode == WidgetLayoutMode.Taskbar)
         {
             RefreshTaskbarEdge();
             var (_, work) = GetMonitorAndWorkBoundsForWindow();
@@ -500,7 +505,7 @@ public partial class WidgetWindow : Window
     /// </summary>
     private void RestoreDockOffset()
     {
-        if (!_positionApplied || _viewModel.Config.WidgetLayoutMode != WidgetLayoutMode.Taskbar) return;
+        if (!_positionApplied || _viewModel.EffectiveLayoutMode != WidgetLayoutMode.Taskbar) return;
 
         var config = _viewModel.Config;
         var (_, work) = GetMonitorAndWorkBoundsForWindow();
@@ -544,7 +549,7 @@ public partial class WidgetWindow : Window
 
         var (monitor, _) = GetMonitorAndWorkBoundsForWindow();
 
-        if (_viewModel.Config.WidgetLayoutMode == WidgetLayoutMode.Taskbar)
+        if (_viewModel.EffectiveLayoutMode == WidgetLayoutMode.Taskbar)
         {
             var edge = _viewModel.TaskbarEdge;
             var offset = _viewModel.IsVerticalTaskbar ? this.Top : this.Left;
@@ -689,6 +694,18 @@ public partial class WidgetWindow : Window
         {
             // Swaps SizeToContent/fixed-Height and re-anchors (docks in Taskbar, clamps in
             // Compact) for the newly selected mode.
+            ApplyModeBehavior();
+        }
+    }
+
+    /// <summary>
+    /// Re-applies the window behavior when the resolved layout changes - e.g. a Deskband
+    /// request that falls back to Taskbar. Both this and the config path are idempotent.
+    /// </summary>
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(WidgetViewModel.EffectiveLayoutMode))
+        {
             ApplyModeBehavior();
         }
     }

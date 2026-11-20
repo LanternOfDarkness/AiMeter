@@ -117,6 +117,7 @@ public sealed class WidgetHostManager : IDisposable
         try
         {
             var effective = EffectiveMode();
+            _viewModel.EffectiveLayoutMode = effective;
             if (effective == WidgetLayoutMode.Deskband)
             {
                 // Hide through HideByUser so the floating window's self-heal timer doesn't
@@ -129,17 +130,8 @@ public sealed class WidgetHostManager : IDisposable
                     // below takes the fallback branch and shows the floating window.
                     await TryCreateAndAttachDeskbandAsync();
                     effective = EffectiveMode();
+                    _viewModel.EffectiveLayoutMode = effective;
                 }
-            }
-
-            // A Deskband request that can't be honored becomes Taskbar in memory, so the
-            // floating window renders the Taskbar layout and the Settings radio agrees.
-            // Deliberately not saved: the request stays on disk for the next session.
-            var config = _settingsManager.Current;
-            if (config.WidgetLayoutMode == WidgetLayoutMode.Deskband
-                && effective != WidgetLayoutMode.Deskband)
-            {
-                config.WidgetLayoutMode = effective;
             }
 
             if (effective != WidgetLayoutMode.Deskband)
@@ -151,13 +143,7 @@ public sealed class WidgetHostManager : IDisposable
         }
         finally
         {
-            _switching = false;
-        }
-
-        if (_applyAgain)
-        {
-            _applyAgain = false;
-            ApplyMode();
+            EndSwitch();
         }
     }
 
@@ -208,8 +194,23 @@ public sealed class WidgetHostManager : IDisposable
         }
         finally
         {
-            _switching = false;
+            EndSwitch();
         }
+    }
+
+    /// <summary>
+    /// Single exit path for both switch holders: releases <c>_switching</c> and, if a mode or
+    /// edge change arrived meanwhile, runs one queued <see cref="ApplyMode"/> (bounded - that
+    /// pass drains the latch again). A no-op after disposal.
+    /// </summary>
+    private void EndSwitch()
+    {
+        _switching = false;
+
+        if (_disposed || !_applyAgain) return;
+
+        _applyAgain = false;
+        ApplyMode();
     }
 
     private void DisposeDeskband()
