@@ -48,6 +48,7 @@ public partial class App : Application
                 services.AddSingleton<IClaudeApiClient, ClaudeApiClient>();
                 services.AddSingleton<IOpenCodeSession, OpenCodeSession>();
                 services.AddSingleton<IOpenCodeApiClient, OpenCodeApiClient>();
+                services.AddSingleton<ITaskbarEdgeService, TaskbarEdgeService>();
                 services.AddSingleton<WidgetHostManager>();
 
                 // Register Providers
