@@ -150,15 +150,49 @@ public partial class WidgetViewModel : ObservableObject
         _ => WidgetLayoutMode.Compact,
     };
 
+    /// <summary>
+    /// Edge the taskbar is docked to, set by <c>WidgetWindow</c> from the edge service.
+    /// Not persisted; <see cref="PersistPosition"/> uses it to pick the saved axis.
+    /// </summary>
+    [ObservableProperty]
+    private TaskbarEdge _taskbarEdge = Models.TaskbarEdge.Bottom;
+
+    /// <summary>
+    /// Decides which saved-position field to write: Taskbar mode saves only the coordinate
+    /// along the docked edge (WidgetLeft for a horizontal taskbar, TaskbarDockTop for a
+    /// vertical one), because the other axis is always recomputed from the work area
+    /// (see WidgetWindow.KeepOnScreen). A null component means "leave that field alone".
+    /// </summary>
+    public static (double? WidgetLeft, double? WidgetTop, double? TaskbarDockTop) ResolvePersistedPosition(
+        WidgetLayoutMode mode, TaskbarEdge edge, double left, double top)
+    {
+        if (mode != WidgetLayoutMode.Taskbar)
+        {
+            return (left, top, null);
+        }
+
+        var vertical = edge is Models.TaskbarEdge.Left or Models.TaskbarEdge.Right;
+        return vertical ? (null, null, top) : (left, null, null);
+    }
+
     public void PersistPosition(double left, double top)
     {
-        Config.WidgetLeft = left;
+        var (widgetLeft, widgetTop, taskbarDockTop) =
+            ResolvePersistedPosition(Config.WidgetLayoutMode, TaskbarEdge, left, top);
 
-        // Taskbar mode is a dock, not a free-floating window - Top is always recomputed from
-        // the work area (see WidgetWindow.KeepOnScreen), never restored from a saved value.
-        if (Config.WidgetLayoutMode != WidgetLayoutMode.Taskbar)
+        if (widgetLeft is not null)
         {
-            Config.WidgetTop = top;
+            Config.WidgetLeft = widgetLeft;
+        }
+
+        if (widgetTop is not null)
+        {
+            Config.WidgetTop = widgetTop;
+        }
+
+        if (taskbarDockTop is not null)
+        {
+            Config.TaskbarDockTop = taskbarDockTop;
         }
 
         _settingsManager.Save();

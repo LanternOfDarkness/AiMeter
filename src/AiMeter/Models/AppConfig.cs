@@ -79,6 +79,10 @@ public partial class AppConfig : ObservableObject
     [ObservableProperty]
     private double? _widgetTop;
 
+    /// <summary>Vertical-dock (left/right taskbar) offset along the edge, in DIPs, top coordinate.</summary>
+    [ObservableProperty]
+    private double? _taskbarDockTop;
+
     [ObservableProperty]
     private int _pollingIntervalSeconds = 60;
 
