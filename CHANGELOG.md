@@ -4,6 +4,16 @@ All notable changes to AiMeter are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Vertical taskbar support** — the Taskbar layout now detects which screen edge the taskbar is
+  docked to. On a left or right taskbar it switches to a vertical layout: one row per metric,
+  as wide as the taskbar, with the quota fill running left to right and the reset countdown
+  dropped on a narrow taskbar (it stays in the tooltip). A taskbar at the top uses the
+  horizontal layout flipped. The docked position is remembered per axis, so moving the taskbar
+  between a horizontal and a vertical edge keeps both offsets. Deskband now falls back to
+  Taskbar when the taskbar is not at the bottom or fails to attach, and the option is disabled
+  in Settings with a hint while the taskbar is elsewhere.
+
 ## [2.1.0] - 2026-11-19
 
 ### Added
