@@ -17,9 +17,10 @@ public class DeskbandAvailabilityTests
     public void IsAvailable_follows_the_primary_edge()
     {
         var edgeService = new FakeTaskbarEdgeService { PrimaryEdge = TaskbarEdge.Bottom };
-        var availability = new DeskbandAvailability(edgeService, new FakeSettingsManager());
+        var settings = new FakeSettingsManager();
+        var availability = new DeskbandAvailability(edgeService, settings);
 
-        availability.IsAvailable.Should().BeTrue();
+        availability.IsAvailable.Should().Be(settings.Current.IsDeskbandSupported);
 
         edgeService.PrimaryEdge = TaskbarEdge.Left;
 
