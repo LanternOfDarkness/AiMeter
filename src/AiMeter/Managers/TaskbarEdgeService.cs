@@ -8,7 +8,9 @@ namespace AiMeter.Managers;
 
 /// <summary>
 /// Reads the primary taskbar edge from the shell and watches for work-area, display and
-/// Explorer changes through a hidden message-only window.
+/// Explorer changes through a hidden top-level window. It deliberately is not message-only:
+/// message-only windows do not receive the <c>WM_SETTINGCHANGE</c>, <c>WM_DISPLAYCHANGE</c> and
+/// <c>TaskbarCreated</c> broadcasts this watcher depends on.
 /// </summary>
 public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
 {
@@ -22,7 +24,6 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
     private const uint WM_DISPLAYCHANGE = 0x007E;
     private const nint SPI_SETWORKAREA = 0x002F;
 
-    private static readonly nint HWND_MESSAGE = -3;
     private const int GWLP_WNDPROC = -4;
 
     private static readonly (TaskbarEdge Edge, double Thickness) Fallback =
@@ -49,7 +50,7 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
             _wndProc = WndProc;
 
             _window = CreateWindowEx(0, "STATIC", "AiMeterTaskbarEdge", 0,
-                0, 0, 0, 0, HWND_MESSAGE, 0, 0, 0);
+                0, 0, 0, 0, 0, 0, 0, 0);
 
             if (_window != 0)
                 _previousWndProc = SetWindowLongPtr(_window, GWLP_WNDPROC,
@@ -61,14 +62,14 @@ public sealed class TaskbarEdgeService : ITaskbarEdgeService, IDisposable
         }
     }
 
-    public TaskbarEdge PrimaryEdge => _primaryEdge;
+    public TaskbarEdge PrimaryEdge => ReadPrimary().Edge;
 
     public event EventHandler? Changed;
 
     public (TaskbarEdge Edge, double Thickness) DetectForMonitor(Rect monitor, Rect work)
     {
         if (Math.Abs(monitor.X) < 0.5 && Math.Abs(monitor.Y) < 0.5)
-            return (_primaryEdge, _primaryThickness);
+            return ReadPrimary();
 
         var (edge, thickness) = ScreenMath.DetectTaskbarEdge(
             monitor.Left, monitor.Top, monitor.Width, monitor.Height,

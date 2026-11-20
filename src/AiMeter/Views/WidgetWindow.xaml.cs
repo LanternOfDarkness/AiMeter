@@ -335,7 +335,7 @@ public partial class WidgetWindow : Window
     {
         if (e.PropertyName == nameof(SystemParameters.WorkArea))
         {
-            Dispatcher.BeginInvoke(ApplyModeBehavior);
+            Dispatcher.BeginInvoke(RefreshEdgeAndRedock);
         }
     }
 
@@ -408,18 +408,22 @@ public partial class WidgetWindow : Window
     /// floating window is hidden in Deskband mode, so it is already correct when shown again.
     /// </summary>
     private void EdgeService_Changed(object? sender, EventArgs e)
-    {
-        Dispatcher.BeginInvoke(() =>
-        {
-            var wasVertical = _viewModel.IsVerticalTaskbar;
-            RefreshTaskbarEdge();
-            if (wasVertical != _viewModel.IsVerticalTaskbar)
-            {
-                RestoreDockOffset();
-            }
+        => Dispatcher.BeginInvoke(RefreshEdgeAndRedock);
 
-            ApplyModeBehavior();
-        });
+    /// <summary>
+    /// Re-detects the taskbar edge and re-applies the mode behavior, then restores the
+    /// along-edge offset if the dock flipped between the horizontal and vertical axis. Called
+    /// for the service's change event and for work-area changes.
+    /// </summary>
+    private void RefreshEdgeAndRedock()
+    {
+        var wasVertical = _viewModel.IsVerticalTaskbar;
+        RefreshTaskbarEdge();
+        ApplyModeBehavior();
+        if (wasVertical != _viewModel.IsVerticalTaskbar)
+        {
+            RestoreDockOffset();
+        }
     }
 
     private void StartSelfHealTimer()
@@ -465,6 +469,7 @@ public partial class WidgetWindow : Window
             var (_, work) = GetMonitorAndWorkBoundsForWindow();
             if (_viewModel.IsVerticalTaskbar)
             {
+                UpdateLayout();
                 this.Top = config.TaskbarDockTop ?? work.Top + (work.Height - this.ActualHeight) / 2;
             }
             else
@@ -501,6 +506,7 @@ public partial class WidgetWindow : Window
         var (_, work) = GetMonitorAndWorkBoundsForWindow();
         if (_viewModel.IsVerticalTaskbar)
         {
+            UpdateLayout();
             this.Top = config.TaskbarDockTop ?? work.Top + (work.Height - this.ActualHeight) / 2;
         }
         else

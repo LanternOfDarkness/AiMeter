@@ -30,6 +30,10 @@ public sealed class WidgetHostManager : IDisposable
     // thread but await the library's layout-ready task, during which another config change or
     // recreation event could otherwise start a second overlapping switch.
     private bool _switching;
+
+    // Set when a mode change arrives while a switch is in flight (the deskband attach can take
+    // up to 10s); re-runs the switch once afterwards so the change isn't dropped.
+    private bool _applyAgain;
     private bool _disposed;
 
     // Session-only latch: once an attach attempt fails (shell replacement, hung library),
@@ -102,11 +106,18 @@ public sealed class WidgetHostManager : IDisposable
 
     private async void ApplyMode()
     {
-        if (_disposed || _switching) return;
+        if (_disposed) return;
+        if (_switching)
+        {
+            _applyAgain = true;
+            return;
+        }
+
         _switching = true;
         try
         {
-            if (EffectiveMode() == WidgetLayoutMode.Deskband)
+            var effective = EffectiveMode();
+            if (effective == WidgetLayoutMode.Deskband)
             {
                 // Hide through HideByUser so the floating window's self-heal timer doesn't
                 // resurrect it while the deskband host is the visible representation.
@@ -117,10 +128,21 @@ public sealed class WidgetHostManager : IDisposable
                     // On failure this latches Taskbar for the session, so the re-evaluation
                     // below takes the fallback branch and shows the floating window.
                     await TryCreateAndAttachDeskbandAsync();
+                    effective = EffectiveMode();
                 }
             }
 
-            if (EffectiveMode() != WidgetLayoutMode.Deskband)
+            // A Deskband request that can't be honored becomes Taskbar in memory, so the
+            // floating window renders the Taskbar layout and the Settings radio agrees.
+            // Deliberately not saved: the request stays on disk for the next session.
+            var config = _settingsManager.Current;
+            if (config.WidgetLayoutMode == WidgetLayoutMode.Deskband
+                && effective != WidgetLayoutMode.Deskband)
+            {
+                config.WidgetLayoutMode = effective;
+            }
+
+            if (effective != WidgetLayoutMode.Deskband)
             {
                 DisposeDeskband();
                 _floating.IsUserHidden = false;
@@ -130,6 +152,12 @@ public sealed class WidgetHostManager : IDisposable
         finally
         {
             _switching = false;
+        }
+
+        if (_applyAgain)
+        {
+            _applyAgain = false;
+            ApplyMode();
         }
     }
 
