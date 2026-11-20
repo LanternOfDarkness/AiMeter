@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="clr-namespace:AiMeter.Converters">
+                    xmlns:converters="clr-namespace:AiMeter.Converters"
+                    xmlns:models="clr-namespace:AiMeter.Models">
 
     <converters:QuotaToColorConverter x:Key="QuotaToColorConverter" />
     <converters:ResetTimeConverter x:Key="ResetTimeConverter" />
@@ -13,6 +14,7 @@
     <converters:PercentageWidthMultiConverter x:Key="PercentageWidthMultiConverter" />
     <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
     <converters:StaleAgeConverter x:Key="StaleAgeConverter" />
+    <converters:WidthAtLeastConverter x:Key="WidthAtLeastConverter" />
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
     <!-- Dark-themed to match the widget - WPF's default ToolTip chrome is a light box with
@@ -178,6 +180,170 @@
                     </MultiBinding>
                 </TextBlock.Text>
             </TextBlock>
+        </Grid>
+    </DataTemplate>
+
+    <!-- Vertical taskbar (Left/Right dock) row: code and reset countdown on a header line,
+         a left-anchored horizontal fill beneath it, and the time sliver hugging the bottom
+         edge. Bindings mirror TaskbarMetricColumn; only the layout axis differs. The
+         countdown hides below 64px of usable width, where code + countdown cannot fit -
+         the tooltip still carries the reset text. -->
+    <DataTemplate x:Key="TaskbarMetricRow">
+        <Grid Height="28" Margin="3,1,3,1">
+            <Grid.ToolTip>
+                <StackPanel>
+                    <TextBlock>
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0} — {1:0}%">
+                                <Binding Path="Name" />
+                                <Binding Path="RemainingPercentage" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                    <!-- Money metrics (Claude Extra Usage) add a spend/balance detail line
+                         beneath the percent summary - hidden for ordinary quota metrics. -->
+                    <TextBlock Text="{Binding TooltipDetail}"
+                               Visibility="{Binding IsMoneyMetric, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <TextBlock>
+                        <TextBlock.Text>
+                            <MultiBinding Converter="{StaticResource ResetTimeConverter}">
+                                <Binding Path="ResetTime" />
+                                <Binding Path="DataContext.Now" RelativeSource="{RelativeSource AncestorType=Window}" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                    <TextBlock Visibility="{Binding IsStale, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock.Text>
+                            <MultiBinding Converter="{StaticResource StaleAgeConverter}"
+                                          StringFormat="⚠ Not updated — last successful update {0}">
+                                <Binding Path="LastUpdatedUtc" />
+                                <Binding Path="DataContext.Now" RelativeSource="{RelativeSource AncestorType=Window}" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+            </Grid.ToolTip>
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="{Binding Name, Converter={StaticResource MetricLabelConverter}}"
+                           Foreground="#CCCCCC" HorizontalAlignment="Left" VerticalAlignment="Center"
+                           FontSize="{Binding DataContext.Config.WidgetFontSize, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource FontScaleConverter}, ConverterParameter=0.72;7;10}" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Reset countdown: hidden below 64px of usable width, where the code
+                         label and the countdown no longer fit side by side. -->
+                    <TextBlock Foreground="#999999" VerticalAlignment="Center"
+                               FontSize="{Binding DataContext.Config.WidgetFontSize, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource FontScaleConverter}, ConverterParameter=0.64;6;9}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding DataContext.Config.ShowNumericValues, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                            <Condition Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource WidthAtLeastConverter}, ConverterParameter=64}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                        <TextBlock.Text>
+                            <MultiBinding Converter="{StaticResource ResetTimeConverter}" ConverterParameter="decimal">
+                                <Binding Path="ResetTime" />
+                                <Binding Path="DataContext.Now" RelativeSource="{RelativeSource AncestorType=Window}" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+
+                    <Border Width="5" Height="5" CornerRadius="2.5" Background="#E6A700"
+                            VerticalAlignment="Center" Margin="2,0,0,0"
+                            Visibility="{Binding IsStale, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1" ClipToBounds="True" Margin="0,1,0,2">
+                <!-- Track -->
+                <Border CornerRadius="2" Background="#33FFFFFF" />
+
+                <!-- Quota fill: left-anchored horizontal scale (NOT the column's vertical
+                     one). Hidden for unbounded money metrics, dimmed when stale. -->
+                <Border CornerRadius="2" RenderTransformOrigin="0,0.5">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Opacity" Value="1" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsUnbounded}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsStale}" Value="True">
+                                    <Setter Property="Opacity" Value="0.45" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Border.Background>
+                        <MultiBinding Converter="{StaticResource MetricBarColorConverter}">
+                            <Binding Path="RemainingPercentage" />
+                            <Binding Path="DataContext.Config.BarColorMode" RelativeSource="{RelativeSource AncestorType=Window}" />
+                            <Binding Path="DataContext.Now" RelativeSource="{RelativeSource AncestorType=Window}" />
+                            <Binding Path="ResetTime" />
+                            <Binding Path="WindowDuration" />
+                            <Binding Path="CustomColor" />
+                        </MultiBinding>
+                    </Border.Background>
+                    <Border.RenderTransform>
+                        <ScaleTransform ScaleX="{Binding RemainingPercentage, Converter={StaticResource PercentageToWidthConverter}, ConverterParameter=1}" />
+                    </Border.RenderTransform>
+                </Border>
+
+                <!-- Time-progress sliver along the bottom edge, filling left to right. -->
+                <Rectangle Height="2" Fill="#55FFFFFF" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                           RenderTransformOrigin="0,0.5">
+                    <Rectangle.RenderTransform>
+                        <ScaleTransform>
+                            <ScaleTransform.ScaleX>
+                                <MultiBinding Converter="{StaticResource TimeBarFractionConverter}">
+                                    <Binding Path="ResetTime" />
+                                    <Binding Path="WindowDuration" />
+                                    <Binding Path="DataContext.Now" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                </MultiBinding>
+                            </ScaleTransform.ScaleX>
+                        </ScaleTransform>
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+
+                <!-- Remaining percentage (or the value/balance figure for money metrics),
+                     centered over the fill/track. -->
+                <TextBlock FontWeight="SemiBold" Foreground="White"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontSize="{Binding DataContext.Config.WidgetFontSize, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource FontScaleConverter}, ConverterParameter=0.82;8;11}"
+                           Visibility="{Binding DataContext.Config.ShowNumericValues, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding RemainingPercentage, StringFormat={}{0:0}}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMoneyMetric}" Value="True">
+                                    <Setter Property="Text" Value="{Binding ValueTextShort}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                    <TextBlock.Effect>
+                        <DropShadowEffect BlurRadius="2" ShadowDepth="0" Opacity="0.9" Color="Black" />
+                    </TextBlock.Effect>
+                </TextBlock>
+            </Grid>
         </Grid>
     </DataTemplate>
 

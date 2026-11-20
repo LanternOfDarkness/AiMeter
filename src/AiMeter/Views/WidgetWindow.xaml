@@ -52,6 +52,11 @@
                     <Setter Property="Height" Value="16" />
                     <Setter Property="FontSize" Value="9" />
                 </DataTrigger>
+                <!-- Vertical taskbar: the pill stacks the icons, so spacing moves from the
+                     right edge to below each button (the close button keeps Margin 0). -->
+                <DataTrigger Binding="{Binding IsVerticalTaskbar}" Value="True">
+                    <Setter Property="Margin" Value="0,0,0,2" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -77,6 +82,33 @@
                     <Setter Property="Padding" Value="3,0,3,0" />
                     <Setter Property="Effect" Value="{x:Null}" />
                 </DataTrigger>
+                <!-- Vertical taskbar: the 1px inset and rounded corners move to the edge
+                     that is not flush against the screen. Padding 3,0 and the null Effect
+                     still come from the Taskbar trigger above. -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar" />
+                        <Condition Binding="{Binding TaskbarEdge}" Value="{x:Static models:TaskbarEdge.Left}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="CornerRadius" Value="0,6,6,0" />
+                    <Setter Property="Margin" Value="0,0,1,0" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar" />
+                        <Condition Binding="{Binding TaskbarEdge}" Value="{x:Static models:TaskbarEdge.Right}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="CornerRadius" Value="6,0,0,6" />
+                    <Setter Property="Margin" Value="1,0,0,0" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar" />
+                        <Condition Binding="{Binding TaskbarEdge}" Value="{x:Static models:TaskbarEdge.Top}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="CornerRadius" Value="0,0,6,6" />
+                    <Setter Property="Margin" Value="0,0,0,1" />
+                </MultiDataTrigger>
             </Style.Triggers>
         </Style>
         </ResourceDictionary>
@@ -153,15 +185,52 @@
             <Grid DockPanel.Dock="Top"
                   Visibility="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Taskbar}}">
 
-                <!-- Loading skeleton: placeholder columns sized like real metric columns
-                     (28px, see TaskbarMetricColumn) - not a single sliver, which would let
-                     SizeToContent="Width" collapse the window to almost nothing while
-                     waiting for the first poll. -->
-                <StackPanel Orientation="Horizontal" Opacity="0.45"
-                            Visibility="{Binding ShowSkeleton, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <!-- Loading skeleton: placeholder columns sized like real metric cells - not a
+                     single sliver, which would let SizeToContent collapse the window while
+                     waiting for the first poll. Horizontal and vertical taskbars get their
+                     own placeholder so the skeleton already matches the final orientation. -->
+                <StackPanel Opacity="0.45">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Orientation" Value="Horizontal" />
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ShowSkeleton}" Value="True" />
+                                        <Condition Binding="{Binding IsVerticalTaskbar}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <Border Width="28" Margin="2,6,2,6" CornerRadius="2" Background="#444444" />
                     <Border Width="28" Margin="2,6,2,6" CornerRadius="2" Background="#444444" />
                     <Border Width="28" Margin="2,6,2,6" CornerRadius="2" Background="#444444" />
+                </StackPanel>
+
+                <StackPanel Opacity="0.45">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ShowSkeleton}" Value="True" />
+                                        <Condition Binding="{Binding IsVerticalTaskbar}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Border Height="28" Margin="4,2" CornerRadius="2" Background="#444444"
+                            HorizontalAlignment="Stretch" />
+                    <Border Height="28" Margin="4,2" CornerRadius="2" Background="#444444"
+                            HorizontalAlignment="Stretch" />
+                    <Border Height="28" Margin="4,2" CornerRadius="2" Background="#444444"
+                            HorizontalAlignment="Stretch" />
                 </StackPanel>
 
                 <!-- A Grid (not StackPanel) here deliberately: the fixed-height Taskbar window
@@ -180,14 +249,35 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 
+                    <!-- Template and panel live in a Style (not local values) so the vertical
+                         taskbar trigger can replace both: local values would win over a
+                         trigger. -->
                     <ItemsControl ItemsSource="{Binding Metrics}"
-                                  ItemTemplate="{StaticResource TaskbarMetricColumn}"
                                   Visibility="{Binding IsEmptyState, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.Style>
+                            <Style TargetType="ItemsControl">
+                                <Setter Property="ItemTemplate" Value="{StaticResource TaskbarMetricColumn}" />
+                                <Setter Property="ItemsPanel">
+                                    <Setter.Value>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsVerticalTaskbar}" Value="True">
+                                        <Setter Property="ItemTemplate" Value="{StaticResource TaskbarMetricRow}" />
+                                        <Setter Property="ItemsPanel">
+                                            <Setter.Value>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Vertical" />
+                                                </ItemsPanelTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ItemsControl.Style>
                     </ItemsControl>
                 </Grid>
             </Grid>
@@ -208,7 +298,24 @@
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Orientation" Value="Horizontal" />
+                            <Style.Triggers>
+                                <!-- Vertical taskbar: stack the 16px icons instead of a
+                                     wide row, keeping the pill within the window width and
+                                     still under the ~80px height budget. -->
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding Config.WidgetLayoutMode}" Value="Taskbar" />
+                                        <Condition Binding="{Binding IsVerticalTaskbar}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Orientation" Value="Vertical" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <Button Content="&#8635;" ToolTip="Refresh now" Command="{Binding RefreshCommand}"
                             Style="{StaticResource WidgetIconButton}" />
                     <Button Content="&#9881;" ToolTip="Settings" Command="{Binding OpenSettingsCommand}"
