@@ -250,6 +250,17 @@ taskbar. Only the `Width`/`MaxWidth` clearing from step 4 applies.
 - Explorer restart.
 - 1, 4 and 8 metrics, with numeric values on and off; hover the controls with 1 metric
   (no resize jump).
+- Change the primary display from 100% to 150% without signing out, in Taskbar mode with a
+  bottom and with a left taskbar: the dock thickness matches the taskbar
+  (review-fixes step 2).
+- Taskbar mode → Deskband, then move the taskbar to the left: the widget lands at
+  `TaskbarDockTop`, or centred if none is saved, not in the bottom-left corner
+  (review-fixes step 3).
+- Force an attach failure (ExplorerPatcher/StartAllBack at the bottom, Deskband selected),
+  then click the widget's layout button repeatedly: it cycles Taskbar ↔ Compact; Settings
+  shows the latch hint with Deskband disabled (review-fixes step 1).
+- Restart Explorer during the 10 s attach window: the widget ends up attached once, or
+  floating if the attach fails, never missing (review-fixes step 5).
 
 ## Decisions
 
