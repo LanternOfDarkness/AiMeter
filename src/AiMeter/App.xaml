@@ -20,6 +20,9 @@
                     <Separator Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <MenuItem Header="Show Widget" Command="{Binding ShowWidgetCommand}" />
                     <MenuItem Header="Settings" Command="{Binding ShowSettingsCommand}" />
+                    <MenuItem Header="{Binding LaunchOnStartupHeader}"
+                              IsCheckable="True"
+                              IsChecked="{Binding LaunchOnStartup}" />
                     <MenuItem Header="Check for updates…" Command="{Binding CheckForUpdatesCommand}" />
                     <Separator />
                     <MenuItem Header="Exit" Command="{Binding ExitCommand}" />

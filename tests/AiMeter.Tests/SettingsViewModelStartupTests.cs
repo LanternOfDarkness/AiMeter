@@ -1,0 +1,74 @@
+using System.Collections.Generic;
+using AiMeter.Managers;
+using AiMeter.Providers;
+using AiMeter.Services;
+using AiMeter.Tests.Fakes;
+using AiMeter.ViewModels;
+using FluentAssertions;
+using Xunit;
+
+namespace AiMeter.Tests;
+
+public class SettingsViewModelStartupTests
+{
+    private static SettingsViewModel BuildVm(FakeStartupManager startup)
+    {
+        var settings = new FakeSettingsManager();
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var updates = new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
+        return new SettingsViewModel(settings, manager, new FakeClaudeSession(), new FakeOpenCodeSession(),
+            new FakeMistralSession(), startup, new FakeServiceProvider(), updates,
+            new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
+    }
+
+    [Fact]
+    public void Other_copy_shows_a_checked_box_and_a_warning()
+    {
+        var startup = new FakeStartupManager
+        {
+            Registration = StartupRegistration.OtherPath,
+            RegisteredPath = @"C:\Old\AiMeter.exe",
+        };
+        var vm = BuildVm(startup);
+
+        vm.LaunchOnStartup.Should().BeTrue();
+        vm.IsStartupOtherCopy.Should().BeTrue();
+        vm.StartupRegisteredPath.Should().Be(@"C:\Old\AiMeter.exe");
+        vm.StartupWarningText.Should().Contain(@"C:\Old\AiMeter.exe");
+    }
+
+    [Fact]
+    public void UseThisCopy_repoints_to_the_running_exe_and_clears_the_warning()
+    {
+        var startup = new FakeStartupManager
+        {
+            Registration = StartupRegistration.OtherPath,
+            RegisteredPath = @"C:\Old\AiMeter.exe",
+        };
+        var vm = BuildVm(startup);
+
+        vm.UseThisCopyCommand.Execute(null);
+
+        startup.Registration.Should().Be(StartupRegistration.CurrentExe);
+        startup.RegisteredPath.Should().Be(FakeStartupManager.CurrentExePath);
+        vm.IsStartupOtherCopy.Should().BeFalse();
+        vm.StartupWarningText.Should().BeNull();
+        vm.LaunchOnStartup.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Startup_changed_event_refreshes_the_checkbox_and_warning()
+    {
+        var startup = new FakeStartupManager();
+        var vm = BuildVm(startup);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
+
+        startup.SetEnabled(true);
+
+        vm.LaunchOnStartup.Should().BeTrue();
+        changed.Should().Contain(nameof(SettingsViewModel.LaunchOnStartup));
+        changed.Should().Contain(nameof(SettingsViewModel.IsStartupOtherCopy));
+        changed.Should().Contain(nameof(SettingsViewModel.StartupWarningText));
+    }
+}

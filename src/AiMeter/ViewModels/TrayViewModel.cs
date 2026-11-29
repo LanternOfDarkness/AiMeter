@@ -3,6 +3,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AiMeter.Managers;
+using AiMeter.Services;
 using AiMeter.Services.Updates;
 using AiMeter.Views;
 
@@ -16,6 +17,7 @@ public partial class TrayViewModel : ObservableObject
     private readonly IUpdateManager _updateManager;
     private readonly UpdateWindow _updateWindow;
     private readonly IUiDispatcher _dispatcher;
+    private readonly IStartupManager _startupManager;
 
     public TrayViewModel(
         IProviderManager providerManager,
@@ -23,7 +25,8 @@ public partial class TrayViewModel : ObservableObject
         SettingsWindow settingsWindow,
         IUpdateManager updateManager,
         UpdateWindow updateWindow,
-        IUiDispatcher dispatcher)
+        IUiDispatcher dispatcher,
+        IStartupManager startupManager)
     {
         _providerManager = providerManager;
         _widgetHost = widgetHost;
@@ -31,9 +34,23 @@ public partial class TrayViewModel : ObservableObject
         _updateManager = updateManager;
         _updateWindow = updateWindow;
         _dispatcher = dispatcher;
+        _startupManager = startupManager;
 
         _updateManager.StateChanged += OnUpdateStateChanged;
+        _startupManager.Changed += OnStartupChanged;
     }
+
+    /// <summary>True when any autostart entry exists; the header carries the warning.</summary>
+    public bool LaunchOnStartup
+    {
+        get => _startupManager.Registration != StartupRegistration.NotRegistered;
+        set => _startupManager.SetEnabled(value);
+    }
+
+    /// <summary>Menu text; gains a warning suffix when the entry points at another copy.</summary>
+    public string LaunchOnStartupHeader => _startupManager.Registration == StartupRegistration.OtherPath
+        ? "Launch at Windows startup (another copy is registered)"
+        : "Launch at Windows startup";
 
     /// <summary>Drives the visibility of the "Update to vX.Y.Z…" tray item.</summary>
     public bool HasAvailableUpdate => _updateManager.HasAvailableUpdate;
@@ -87,6 +104,15 @@ public partial class TrayViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(HasAvailableUpdate));
             OnPropertyChanged(nameof(AvailableUpdateText));
+        });
+    }
+
+    private void OnStartupChanged(object? sender, EventArgs e)
+    {
+        _dispatcher.Post(() =>
+        {
+            OnPropertyChanged(nameof(LaunchOnStartup));
+            OnPropertyChanged(nameof(LaunchOnStartupHeader));
         });
     }
 }

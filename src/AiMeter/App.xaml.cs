@@ -87,6 +87,19 @@ public partial class App : Application
 
         await _host!.StartAsync();
 
+        try
+        {
+            if (_host.Services.GetRequiredService<IStartupManager>().RepairIfDeadPath())
+            {
+                _host.Services.GetService<ILogger<App>>()?.LogInformation(
+                    "Startup entry pointed at a missing path; rewrote it to the current exe.");
+            }
+        }
+        catch (Exception ex)
+        {
+            _host.Services.GetService<ILogger<App>>()?.LogWarning(ex, "Failed to repair the Windows startup entry.");
+        }
+
         // Start monitoring usage
         var providerManager = _host.Services.GetRequiredService<IProviderManager>();
         await providerManager.StartAsync();

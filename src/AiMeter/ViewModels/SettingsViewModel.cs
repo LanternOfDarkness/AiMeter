@@ -82,17 +82,25 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>
     /// Launch-at-Windows-startup toggle. Backed directly by the registry (via
     /// <see cref="IStartupManager"/>), so it applies immediately and always reflects reality —
-    /// it isn't part of settings.json and doesn't wait for Save.
+    /// it isn't part of settings.json and doesn't wait for Save. True when any entry exists;
+    /// the warning below explains when it points at another copy.
     /// </summary>
     public bool LaunchOnStartup
     {
-        get => _startupManager.IsEnabled;
-        set
-        {
-            _startupManager.SetEnabled(value);
-            OnPropertyChanged();
-        }
+        get => _startupManager.Registration != StartupRegistration.NotRegistered;
+        set => _startupManager.SetEnabled(value);
     }
+
+    /// <summary>True when the Run value points at a different exe than the running one.</summary>
+    public bool IsStartupOtherCopy => _startupManager.Registration == StartupRegistration.OtherPath;
+
+    /// <summary>Path currently registered, shown in the warning; null when not applicable.</summary>
+    public string? StartupRegisteredPath => IsStartupOtherCopy ? _startupManager.RegisteredPath : null;
+
+    /// <summary>Formatted warning line shown under the checkbox.</summary>
+    public string? StartupWarningText => IsStartupOtherCopy
+        ? $"Startup is registered to another copy: {_startupManager.RegisteredPath}"
+        : null;
 
     public SettingsViewModel(ISettingsManager settingsManager, IProviderManager providerManager,
         IClaudeSession claudeSession, IOpenCodeSession openCodeSession, IMistralSession mistralSession,
@@ -115,6 +123,16 @@ public partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(IsDeskbandAvailable));
             OnPropertyChanged(nameof(IsDeskbandEdgeBlocked));
             OnPropertyChanged(nameof(IsDeskbandLatched));
+        };
+
+        // App-lifetime singleton: any registry write (tray toggle, self-heal, Use this copy)
+        // refreshes the checkbox and warning without reopening the window.
+        _startupManager.Changed += (s, e) =>
+        {
+            OnPropertyChanged(nameof(LaunchOnStartup));
+            OnPropertyChanged(nameof(IsStartupOtherCopy));
+            OnPropertyChanged(nameof(StartupRegisteredPath));
+            OnPropertyChanged(nameof(StartupWarningText));
         };
 
         // Fetch right away after a login/logout so the new provider's metrics show up (and
@@ -195,6 +213,9 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     public string LogsFolderPath => LogPaths.Directory;
+
+    [RelayCommand]
+    private void UseThisCopy() => _startupManager.SetEnabled(true);
 
     [RelayCommand]
     private void OpenLogsFolder()

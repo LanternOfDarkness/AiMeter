@@ -198,6 +198,13 @@
                             <StackPanel>
                                 <TextBlock Text="GENERAL" Style="{StaticResource SectionHeader}" />
                                 <CheckBox Content="Launch at Windows startup" IsChecked="{Binding LaunchOnStartup}" Margin="0,0,0,8" />
+                                <StackPanel Margin="20,0,0,8"
+                                            Visibility="{Binding IsStartupOtherCopy, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding StartupWarningText}" TextWrapping="Wrap"
+                                               Foreground="#E67E22" Margin="0,0,0,6" />
+                                    <Button Content="Use this copy" Command="{Binding UseThisCopyCommand}"
+                                            HorizontalAlignment="Left" />
+                                </StackPanel>
                                 <CheckBox Content="Show over fullscreen apps" IsChecked="{Binding Config.ShowOverFullscreen}" />
                                 <TextBlock Text="Keeps the widget on top of borderless-fullscreen games. True exclusive-fullscreen apps can't be overlaid by any window."
                                            Style="{StaticResource HintText}" />
