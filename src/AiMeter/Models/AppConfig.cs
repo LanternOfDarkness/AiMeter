@@ -92,6 +92,10 @@ public partial class AppConfig : ObservableObject
     [ObservableProperty]
     private bool _hasOpenCodeSession;
 
+    /// <summary>True once a validated Mistral API key is stored (the key itself is DPAPI-protected on disk).</summary>
+    [ObservableProperty]
+    private bool _hasMistralSession;
+
     [ObservableProperty]
     private List<string> _selectedMetrics = new();
 

@@ -2,9 +2,14 @@
 
 All notable changes to AiMeter are documented in this file.
 
-## [Unreleased]
+## [2.2.0] - 2026-11-30
 
 ### Added
+- **Mistral support** — two bars for the monthly allowances every paid Mistral plan has:
+  Included API usage and Vibe Code usage, with spend/limit text and reset dates. The data
+  comes from the documented `GET /v1/billing/budget` endpoint using a standard API key (no
+  Enterprise Admin key). The key is validated when saved and stored DPAPI-encrypted in
+  `%AppData%\AiMeter\mistral.key`.
 - **Vertical taskbar support** — the Taskbar layout now detects which screen edge the taskbar is
   docked to. On a left or right taskbar it switches to a vertical layout: one row per metric,
   as wide as the taskbar, with the quota fill running left to right and the reset countdown

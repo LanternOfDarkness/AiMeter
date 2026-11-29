@@ -28,7 +28,8 @@ public partial class WidgetViewModel : ObservableObject
     /// Distinct from a fetch error on a logged-in provider (that keeps showing its
     /// "Error Fetching" tile) - this is specifically "nothing to show, go log in".
     /// </summary>
-    public bool IsEmptyState => HasFetchedOnce && !Config.HasClaudeSession && !Config.HasOpenCodeSession;
+    public bool IsEmptyState => HasFetchedOnce && !Config.HasClaudeSession && !Config.HasOpenCodeSession
+        && !Config.HasMistralSession;
 
     public bool ShowSkeleton => !HasFetchedOnce || (Metrics.Count == 0 && !IsEmptyState);
 
@@ -99,7 +100,8 @@ public partial class WidgetViewModel : ObservableObject
         // so neither is an automatic [ObservableProperty] dependency - relay explicitly.
         Config.PropertyChanged += (s, e) =>
         {
-            if (e.PropertyName is nameof(AppConfig.HasClaudeSession) or nameof(AppConfig.HasOpenCodeSession))
+            if (e.PropertyName is nameof(AppConfig.HasClaudeSession) or nameof(AppConfig.HasOpenCodeSession)
+                or nameof(AppConfig.HasMistralSession))
             {
                 OnPropertyChanged(nameof(IsEmptyState));
                 OnPropertyChanged(nameof(ShowSkeleton));

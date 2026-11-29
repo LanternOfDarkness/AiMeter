@@ -28,9 +28,10 @@ public class SettingsViewModelResyncTests
     {
         var session = new FakeClaudeSession();
         var openCodeSession = new FakeOpenCodeSession();
+        var mistralSession = new FakeMistralSession();
         var sp = new FakeServiceProvider();
         updates ??= new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
-        return new SettingsViewModel(settings, manager, session, openCodeSession, startup, sp, updates,
+        return new SettingsViewModel(settings, manager, session, openCodeSession, mistralSession, startup, sp, updates,
             availability ?? new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
     }
 

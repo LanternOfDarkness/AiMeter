@@ -20,7 +20,7 @@ public class SettingsViewModelCustomizationTests
     };
 
     private static SettingsViewModel BuildVm(FakeSettingsManager settings, ProviderManager manager)
-        => new(settings, manager, new FakeClaudeSession(), new FakeOpenCodeSession(),
+        => new(settings, manager, new FakeClaudeSession(), new FakeOpenCodeSession(), new FakeMistralSession(),
             new FakeStartupManager(), new FakeServiceProvider(),
             new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher()),
             new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));

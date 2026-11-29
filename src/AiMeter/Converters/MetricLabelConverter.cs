@@ -34,6 +34,8 @@ public class MetricLabelConverter : IValueConverter
         if (name.StartsWith("OpenCode Rolling", StringComparison.Ordinal)) return "OCR";
         if (name.StartsWith("OpenCode Weekly", StringComparison.Ordinal)) return "OCW";
         if (name.StartsWith("OpenCode Monthly", StringComparison.Ordinal)) return "OCM";
+        if (name.StartsWith("Mistral API", StringComparison.Ordinal)) return "MAI";
+        if (name.StartsWith("Mistral Vibe", StringComparison.Ordinal)) return "MVI";
 
         var letters = new string(name.Where(char.IsLetter).ToArray());
         return (letters.Length >= 3 ? letters[..3] : letters.PadRight(3, '?')).ToUpperInvariant();

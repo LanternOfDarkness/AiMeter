@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AiMeter</title>
-<meta name="description" content="A small Windows widget that keeps your Claude and OpenCode usage limits and reset timers in view.">
+<meta name="description" content="A small Windows widget that keeps your Claude, OpenCode and Mistral usage limits and reset timers in view.">
 <meta property="og:title" content="AiMeter">
 <meta property="og:description" content="Your AI usage limits, always in view on Windows.">
 <meta property="og:image" content="https://lanternofdarkness.github.io/AiMeter/deskband-mode.png">
@@ -137,9 +137,9 @@
 <main class="wrap">
   <div class="hero">
     <h1>Your AI usage limits, always in view.</h1>
-    <p class="lede">AiMeter is a small Windows widget that shows how much of your Claude and
-      OpenCode quota is left and when it resets. It sits on top of other windows, over the
-      taskbar, or right inside it.</p>
+    <p class="lede">AiMeter is a small Windows widget that shows how much of your Claude,
+      OpenCode and Mistral quota is left and when it resets. It sits on top of other windows,
+      over the taskbar, or right inside it.</p>
     <div class="actions">
       <a class="btn" id="download" href="https://github.com/LanternOfDarkness/AiMeter/releases/latest/download/AiMeter.exe">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
@@ -171,9 +171,9 @@
           Click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
       </li>
       <li>
-        <h3>Sign in to your providers</h3>
-        <p>Open <strong>Settings → General → Accounts</strong> and log into Claude, OpenCode or
-          both. Your bars appear after the first refresh.</p>
+        <h3>Connect your providers</h3>
+        <p>Open <strong>Settings → General → Accounts</strong> and log into Claude and/or
+          OpenCode. For Mistral, paste an API key. Your bars appear after the first refresh.</p>
       </li>
     </ol>
   </section>
@@ -203,7 +203,7 @@
   <section id="features">
     <h2>Features</h2>
     <ul class="features">
-      <li><h3>Claude and OpenCode together</h3><p>Claude session, weekly and Extra Usage limits, plus OpenCode Go rolling, weekly and monthly usage.</p></li>
+      <li><h3>Claude, OpenCode and Mistral together</h3><p>Claude session, weekly and Extra Usage limits, OpenCode Go rolling, weekly and monthly usage, and Mistral's Included API and Vibe Code monthly allowances.</p></li>
       <li><h3>Live reset countdowns</h3><p>Every bar shows when it resets, in days and hours for long windows.</p></li>
       <li><h3>Color modes</h3><p>Fixed thresholds, a smooth gradient, or pace: quota left versus time to reset.</p></li>
       <li><h3>Notifications</h3><p>Get told when a quota runs low, runs out or resets.</p></li>
@@ -215,14 +215,12 @@
   </section>
 
   <section id="news">
-    <h2>What's new in 2.1.0</h2>
-    <p class="sub">Released November 19, 2026. <a href="https://github.com/LanternOfDarkness/AiMeter/blob/master/CHANGELOG.md">Full changelog</a></p>
+    <h2>What's new in 2.2.0</h2>
+    <p class="sub">Released November 30, 2026. <a href="https://github.com/LanternOfDarkness/AiMeter/blob/master/CHANGELOG.md">Full changelog</a></p>
     <ul class="news">
-      <li><strong>Updates from the tray</strong>, downloaded only after you approve them and verified before install.</li>
-      <li><strong>Last known values when offline</strong>, dimmed with a warning and their age.</li>
-      <li><strong>OpenCode usage works again</strong> after the OpenCode Console redesign.</li>
-      <li><strong>No more stuck startups</strong>: if the embedded browser hangs, AiMeter retries on its own.</li>
-      <li><strong>Aligned labels</strong> with a monospaced widget font, and an Open logs folder button for troubleshooting.</li>
+      <li><strong>Mistral support</strong>: Included API and Vibe Code monthly allowances, with spend, limit and reset dates.</li>
+      <li><strong>Vertical taskbar support</strong>: the Taskbar layout now follows a left, right or top taskbar.</li>
+      <li><strong>More reliable Deskband</strong>: attach failures fall back to Taskbar with a Settings hint instead of leaving a blank widget.</li>
     </ul>
   </section>
 
@@ -246,7 +244,8 @@
         <summary>Does AiMeter see my password?</summary>
         <p>No. You sign in on Claude's and OpenCode's own login pages inside an embedded
           browser. The session stays in that browser's profile on your PC, and AiMeter only
-          reads your usage numbers through it.</p>
+          reads your usage numbers through it. A Mistral API key is stored encrypted with
+          Windows DPAPI and sent only to Mistral's billing API.</p>
       </details>
       <details>
         <summary>Where are my settings stored?</summary>
@@ -271,16 +270,16 @@
 
   <section id="privacy">
     <h2>Private by design</h2>
-    <p class="sub" style="margin:0">Your session and settings stay on your PC. AiMeter has no
-      server and no telemetry, and it connects only to claude.ai, opencode.ai and GitHub for
-      update checks. <a href="privacy/">Read the privacy policy</a>.</p>
+    <p class="sub" style="margin:0">Your session, API key and settings stay on your PC. AiMeter
+      has no server and no telemetry, and it connects only to claude.ai, opencode.ai,
+      api.mistral.ai and GitHub for update checks. <a href="privacy/">Read the privacy policy</a>.</p>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
     <p>© 2026 VeLab · <a href="https://github.com/LanternOfDarkness/AiMeter/blob/master/LICENSE">MIT License</a> · <a href="privacy/">Privacy policy</a> · <a href="https://github.com/LanternOfDarkness/AiMeter/issues">Support</a></p>
-    <p>AiMeter is an independent project, not affiliated with or endorsed by Anthropic or OpenCode.
+    <p>AiMeter is an independent project, not affiliated with or endorsed by Anthropic, OpenCode or Mistral AI.
       Claude is a trademark of Anthropic.</p>
   </div>
 </footer>

@@ -48,6 +48,9 @@ public partial class App : Application
                 services.AddSingleton<IClaudeApiClient, ClaudeApiClient>();
                 services.AddSingleton<IOpenCodeSession, OpenCodeSession>();
                 services.AddSingleton<IOpenCodeApiClient, OpenCodeApiClient>();
+                services.AddSingleton<IMistralCredentialStore, MistralCredentialStore>();
+                services.AddSingleton<IMistralSession, MistralSession>();
+                services.AddSingleton<IMistralApiClient, MistralApiClient>();
                 services.AddSingleton<ITaskbarEdgeService, TaskbarEdgeService>();
                 services.AddSingleton<IDeskbandAvailability, DeskbandAvailability>();
                 services.AddSingleton<WidgetHostManager>();
@@ -55,6 +58,7 @@ public partial class App : Application
                 // Register Providers
                 services.AddTransient<IProvider, ClaudeWebProvider>();
                 services.AddTransient<IProvider, OpenCodeProvider>();
+                services.AddTransient<IProvider, MistralProvider>();
 
                 // Register ViewModels
                 services.AddSingleton<TrayViewModel>();
@@ -69,6 +73,7 @@ public partial class App : Application
                 services.AddSingleton<Views.UpdateWindow>();
                 services.AddTransient<Views.AuthWindow>();
                 services.AddTransient<Views.OpenCodeAuthWindow>();
+                services.AddTransient<Views.MistralKeyWindow>();
             })
             .Build();
     }
@@ -257,6 +262,7 @@ public partial class App : Application
 
         (_host!.Services.GetService<IClaudeApiClient>() as IDisposable)?.Dispose();
         (_host!.Services.GetService<IOpenCodeApiClient>() as IDisposable)?.Dispose();
+        (_host!.Services.GetService<IMistralApiClient>() as IDisposable)?.Dispose();
 
         await (_host!.Services.GetService<IUpdateManager>()?.StopAsync() ?? Task.CompletedTask);
 

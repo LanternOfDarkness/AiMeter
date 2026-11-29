@@ -95,7 +95,8 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     public SettingsViewModel(ISettingsManager settingsManager, IProviderManager providerManager,
-        IClaudeSession claudeSession, IOpenCodeSession openCodeSession, IStartupManager startupManager,
+        IClaudeSession claudeSession, IOpenCodeSession openCodeSession, IMistralSession mistralSession,
+        IStartupManager startupManager,
         IServiceProvider serviceProvider, UpdateViewModel updates, IDeskbandAvailability deskbandAvailability,
         ILogger<SettingsViewModel>? logger = null)
     {
@@ -126,6 +127,15 @@ public partial class SettingsViewModel : ObservableObject
         Accounts.Add(new AccountRowViewModel(openCodeSession,
             () => serviceProvider.GetRequiredService<OpenCodeAuthWindow>(),
             "Requires logging into opencode.ai to fetch usage.", RefreshNow));
+        Accounts.Add(new AccountRowViewModel(mistralSession,
+            () => serviceProvider.GetRequiredService<MistralKeyWindow>(),
+            "Enter a Mistral API key with the see_org_inference_usage permission (console.mistral.ai → API keys).",
+            RefreshNow,
+            loggedInActionText: "Remove key",
+            signedOutStatus: "Status: No API key",
+            signedInStatus: "Status: API key set ✔️",
+            signedInNoteFormat: "Status: API key set · {0}",
+            signedOutActionText: "Set API key"));
 
         foreach (var name in _providerManager.KnownMetricNames)
         {

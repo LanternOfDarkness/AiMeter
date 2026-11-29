@@ -17,25 +17,41 @@ public partial class AccountRowViewModel : ObservableObject
     private readonly IProviderSession _session;
     private readonly Func<Window> _authWindowFactory;
     private readonly System.Action? _onSessionChanged;
+    private readonly string _actionVerb;
+    private readonly string? _signedOutActionText;
+    private readonly string _loggedInActionText;
+    private readonly string _signedOutStatus;
+    private readonly string _signedInStatus;
+    private readonly string _signedInNoteFormat;
 
     public string ProviderName => _session.ProviderName;
     public string HintText { get; }
 
     public bool IsLoggedIn => _session.HasSession;
-    public string StatusText => !IsLoggedIn ? "Status: Not Logged In"
-        : _session.StatusNote is { } note ? $"Status: Logged In · {note}"
-        : "Status: Logged In ✔️";
+    public string StatusText => !IsLoggedIn ? _signedOutStatus
+        : _session.StatusNote is { } note ? string.Format(_signedInNoteFormat, note)
+        : _signedInStatus;
     // Orange for "logged in, but something to know" (e.g. no subscription to meter).
     public string StatusColor => !IsLoggedIn ? "#E74C3C" : _session.StatusNote is null ? "#2ECC71" : "#E67E22";
-    public string ButtonText => IsLoggedIn ? "Log out" : $"Log into {ProviderName}";
+    public string ButtonText => IsLoggedIn ? _loggedInActionText
+        : _signedOutActionText ?? $"{_actionVerb} {ProviderName}";
 
     public AccountRowViewModel(IProviderSession session, Func<Window> authWindowFactory, string hintText,
-        System.Action? onSessionChanged = null)
+        System.Action? onSessionChanged = null, string actionVerb = "Log into",
+        string loggedInActionText = "Log out", string signedOutStatus = "Status: Not Logged In",
+        string signedInStatus = "Status: Logged In ✔️",
+        string signedInNoteFormat = "Status: Logged In · {0}", string? signedOutActionText = null)
     {
         _session = session;
         _authWindowFactory = authWindowFactory;
         HintText = hintText;
         _onSessionChanged = onSessionChanged;
+        _actionVerb = actionVerb;
+        _signedOutActionText = signedOutActionText;
+        _loggedInActionText = loggedInActionText;
+        _signedOutStatus = signedOutStatus;
+        _signedInStatus = signedInStatus;
+        _signedInNoteFormat = signedInNoteFormat;
 
         // The provider updates the note from its poll; refresh the status line when it does.
         _session.StatusNoteChanged += (_, _) =>

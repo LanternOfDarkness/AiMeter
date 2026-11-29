@@ -2,7 +2,8 @@
 
 A small Windows tray app that keeps your AI usage limits in view. An always-on-top widget
 shows how much quota you have left and when it resets, for **Claude** (session, weekly and
-Extra Usage limits) and **OpenCode** (Go rolling, weekly and monthly usage).
+Extra Usage limits), **OpenCode** (Go rolling, weekly and monthly usage) and **Mistral**
+(Included API and Vibe Code monthly allowances).
 
 **Website:** [lanternofdarkness.github.io/AiMeter](https://lanternofdarkness.github.io/AiMeter/)
 
@@ -43,32 +44,34 @@ Release notes for every version are in [CHANGELOG.md](CHANGELOG.md).
 
 ### First run
 
-Open **Settings → General → Accounts** and log into Claude.ai and/or opencode.ai. Each
-provider has its own login row, and you only need the ones you use. You sign in on the
-provider's own page in an embedded browser. The session stays in that browser's profile on
-your PC; AiMeter stores only a "logged in" marker.
+Open **Settings → General → Accounts** and log into Claude.ai and/or opencode.ai. For
+Mistral, paste an API key with the `see_org_inference_usage` permission. Each provider has
+its own row, and you only need the ones you use. Browser logins happen on the provider's own
+page inside an embedded browser; the session stays in that browser's profile on your PC and
+AiMeter stores only a "logged in" marker. The Mistral key is stored encrypted for your
+Windows user.
 
-## What's new in v2.1.0
+## What's new in v2.2.0
 
-- **Updates from the tray.** AiMeter checks GitHub for new releases and asks before
-  downloading anything. The download is verified before it replaces the exe. See
-  [Updates](#updates).
-- **Last known values when offline.** If a provider can't be reached, the widget keeps the
-  last bars, dimmed with an amber `⚠` and a tooltip showing their age.
-- **OpenCode works again.** The OpenCode Console was redesigned; AiMeter now reads the
-  console's own usage API instead of its pages.
-- **Doesn't get stuck at startup.** If the embedded browser hangs while starting, AiMeter
-  gives up after 30 s and tries again on the next refresh.
-- **Aligned labels.** The widget uses a monospaced font, so labels line up in every layout.
-- **Easier troubleshooting.** An *Open logs folder* button in Settings → General →
-  Diagnostics, and every log line now shows the app version.
+- **Mistral support.** Included API usage and Vibe Code usage appear as two monthly bars
+  with spend/limit text and reset dates. Add a standard Mistral API key in Settings →
+  Accounts; it is validated on save and stored encrypted for your Windows user.
+- **Vertical taskbar support.** The Taskbar layout now follows a left, right or top
+  taskbar: one row per metric on a vertical taskbar, with the reset countdown moved to the
+  tooltip when space is tight. Docked positions are remembered per axis, and Deskband
+  falls back to Taskbar with a Settings hint when the taskbar isn't at the bottom.
+- **More reliable Deskband.** Attach failures and recreation races are handled, and the
+  Taskbar fallback is shown before the widget is reported ready.
 
 Full details: [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
-- **Claude and OpenCode together.** Track both side by side; deselect any metric you don't
-  want on the widget (Settings → Metrics).
+- **Claude, OpenCode and Mistral together.** Track them side by side; deselect any metric
+  you don't want on the widget (Settings → Metrics).
+- **Mistral monthly allowances.** Included API usage and Vibe Code usage, shown as
+  `EUR used / limit` with their reset dates. Works with a standard API key; no Enterprise
+  plan or Admin API key is needed.
 - **Claude Extra Usage** as a dollar figure (`$used / $limit`) with a bar. On an "Unlimited"
   plan it shows the prepaid balance left instead.
 - **Three layouts.**
@@ -124,13 +127,14 @@ right after a reset, full just before the next one.
 
 ## Your data
 
-AiMeter has no server and no telemetry. It connects only to claude.ai, opencode.ai and, for
-update checks, GitHub. Everything it keeps is in `%AppData%\AiMeter`:
+AiMeter has no server and no telemetry. It connects only to claude.ai, opencode.ai,
+api.mistral.ai and, for update checks, GitHub. Everything it keeps is in `%AppData%\AiMeter`:
 
 | File | Contents |
 |------|----------|
 | `settings.json` | Layout, colors, selected metrics, polling interval, notifications, position |
-| `WebView2\` | The embedded browser profile that holds your provider sessions |
+| `WebView2\` | The embedded browser profile that holds your Claude and OpenCode sessions |
+| `mistral.key` | Your Mistral API key, DPAPI-encrypted for your Windows user |
 | `cache.json` | Last successful usage numbers and reset times (no credentials) |
 | `update-state.json` | Update checks, skipped versions, notification times |
 | `logs\aimeter-{yyyy-MM-dd}.log` | Daily diagnostic log |
