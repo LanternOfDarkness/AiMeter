@@ -290,6 +290,7 @@
                         <Border Style="{StaticResource SectionCard}">
                             <StackPanel>
                                 <TextBlock Text="ACCOUNTS" Style="{StaticResource SectionHeader}" />
+                                <TextBlock Text="Sign-in changes take effect immediately." Style="{StaticResource HintText}" Margin="0,0,0,8" />
                                 <ItemsControl ItemsSource="{Binding Accounts}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -325,9 +326,46 @@
 
         </TabControl>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button Content="Save &amp; Close" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                    Width="130" Height="32" Background="#2ECC71" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
-        </StackPanel>
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="● Unsaved changes" Foreground="#E67E22" VerticalAlignment="Center"
+                           Visibility="{Binding HasChanges, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel" Command="{Binding CancelCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                            Width="100" Height="32" Margin="0,0,8,0" Background="#5B5B5B" Foreground="White"
+                            FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                    <Button Content="Save" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                            IsEnabled="{Binding HasChanges}"
+                            Width="100" Height="32" Background="#2ECC71" Foreground="White" FontWeight="Bold"
+                            BorderThickness="0" Cursor="Hand" />
+                </StackPanel>
+            </Grid>
+
+            <Border Background="#2C2C2E" BorderBrush="#48484A" BorderThickness="1" CornerRadius="6" Padding="12,8"
+                    Visibility="{Binding IsConfirmBarVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="You have unsaved changes." Foreground="White" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="Keep editing" Command="{Binding KeepEditingCommand}"
+                                Height="30" Margin="0,0,8,0" Padding="10,0" Background="#5B5B5B" Foreground="White"
+                                FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                        <Button Content="Discard" Command="{Binding DiscardCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                Height="30" Margin="0,0,8,0" Padding="10,0" Background="#C0392B" Foreground="White"
+                                FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                        <Button Content="Save" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                Height="30" Padding="10,0" Background="#2ECC71" Foreground="White"
+                                FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

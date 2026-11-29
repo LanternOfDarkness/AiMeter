@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using AiMeter.Interop;
 using AiMeter.ViewModels;
@@ -18,19 +19,24 @@ public partial class SettingsWindow : Window
         SourceInitialized += (s, e) => DarkTitleBar.ApplyToHwnd(new WindowInteropHelper(this).Handle);
 
         // A singleton window must never actually Close() (that disposes it for the rest of
-        // the app lifetime), so intercept the X-button and convert it into a hide.
+        // the app lifetime), so intercept the X-button and route it through the VM.
         Closing += OnClosing;
+        PreviewKeyDown += OnPreviewKeyDown;
+
+        // The VM asks for a clean close (X or Esc without pending changes) by raising this;
+        // the window is the only thing that can hide itself.
+        viewModel.CloseRequested += (s, e) => Hide();
     }
 
     /// <summary>
-    /// Shows the singleton settings window, or activates it if already open. Also resyncs
-    /// the VM's checkbox state from the saved config so reopened unsaved edits never linger.
+    /// Shows the singleton settings window, or activates it if already open. Opening starts an
+    /// edit session so Cancel can restore the committed values.
     /// </summary>
     public void ShowOrActivate()
     {
         if (DataContext is SettingsViewModel vm)
         {
-            vm.ResyncMetricSelections();
+            vm.BeginEditSession();
         }
 
         Show();
@@ -44,6 +50,33 @@ public partial class SettingsWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         e.Cancel = true;
-        Hide();
+        if (DataContext is SettingsViewModel vm)
+        {
+            vm.RequestCloseCommand.Execute(null);
+        }
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm) return;
+
+        if (e.Key == Key.Escape)
+        {
+            if (vm.IsConfirmBarVisible)
+            {
+                vm.KeepEditingCommand.Execute(null);
+            }
+            else
+            {
+                vm.RequestCloseCommand.Execute(null);
+            }
+
+            e.Handled = true;
+        }
+        else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            vm.SaveCommand.Execute(this);
+            e.Handled = true;
+        }
     }
 }

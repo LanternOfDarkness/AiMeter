@@ -36,7 +36,7 @@ public class SettingsViewModelResyncTests
     }
 
     [Fact]
-    public void LaunchOnStartup_reflects_and_toggles_the_startup_manager()
+    public void LaunchOnStartup_is_a_draft_until_save()
     {
         var settings = new FakeSettingsManager();
         var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
@@ -46,15 +46,17 @@ public class SettingsViewModelResyncTests
         vm.LaunchOnStartup.Should().BeFalse();
 
         vm.LaunchOnStartup = true;
-        startup.IsEnabled.Should().BeTrue();
+        startup.IsEnabled.Should().BeFalse("the draft is written only on Save");
         vm.LaunchOnStartup.Should().BeTrue();
+        vm.HasChanges.Should().BeTrue();
 
-        vm.LaunchOnStartup = false;
-        startup.IsEnabled.Should().BeFalse();
+        vm.SaveCommand.Execute(null);
+        startup.IsEnabled.Should().BeTrue();
+        vm.HasChanges.Should().BeFalse();
     }
 
     [Fact]
-    public async Task ResyncMetricSelections_discards_unsaved_edits_and_restores_saved_state()
+    public async Task BeginEditSession_discards_unsaved_option_edits_and_restores_saved_state()
     {
         var settings = new FakeSettingsManager();
         // Saved state: only "A" is selected.
@@ -70,12 +72,13 @@ public class SettingsViewModelResyncTests
         vm.MetricOptions.Single(o => o.Name == "B").IsSelected.Should().BeFalse();
         vm.MetricOptions.Single(o => o.Name == "C").IsSelected.Should().BeFalse();
 
-        // Simulate the user toggling checkboxes without pressing Save.
+        // Simulate abandoned checkbox edits; the commit-time config is restored on reopen.
         vm.MetricOptions.Single(o => o.Name == "A").IsSelected = false;
         vm.MetricOptions.Single(o => o.Name == "B").IsSelected = true;
         vm.MetricOptions.Single(o => o.Name == "C").IsSelected = true;
+        settings.Current.SelectedMetrics = new List<string> { "A" };
 
-        vm.ResyncMetricSelections();
+        vm.BeginEditSession();
 
         vm.MetricOptions.Single(o => o.Name == "A").IsSelected.Should().BeTrue();
         vm.MetricOptions.Single(o => o.Name == "B").IsSelected.Should().BeFalse();

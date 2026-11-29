@@ -65,7 +65,7 @@ public class SettingsViewModelCustomizationTests
     }
 
     [Fact]
-    public async Task ResyncMetricSelections_restores_saved_label_and_color_discarding_edits()
+    public async Task BeginEditSession_restores_saved_label_and_color_discarding_edits()
     {
         var settings = new FakeSettingsManager();
         settings.Current.MetricLabels = new Dictionary<string, string> { ["A"] = "Saved" };
@@ -78,12 +78,16 @@ public class SettingsViewModelCustomizationTests
         vm.MetricOptions.Single(o => o.Name == "A").CustomLabel.Should().Be("Saved");
         vm.MetricOptions.Single(o => o.Name == "A").CustomColor.Should().Be("#111111");
 
-        // Unsaved edits that Resync must discard.
+        // Unsaved edits that reopening the window must discard.
         vm.MetricOptions.Single(o => o.Name == "A").CustomLabel = "Edited";
         vm.MetricOptions.Single(o => o.Name == "A").CustomColor = "#999999";
         vm.MetricOptions.Single(o => o.Name == "B").CustomLabel = "BeeEdit";
 
-        vm.ResyncMetricSelections();
+        // The committed config after an edit-session restore.
+        settings.Current.MetricLabels = new Dictionary<string, string> { ["A"] = "Saved" };
+        settings.Current.MetricColors = new Dictionary<string, string> { ["A"] = "#111111" };
+
+        vm.BeginEditSession();
 
         vm.MetricOptions.Single(o => o.Name == "A").CustomLabel.Should().Be("Saved");
         vm.MetricOptions.Single(o => o.Name == "A").CustomColor.Should().Be("#111111");

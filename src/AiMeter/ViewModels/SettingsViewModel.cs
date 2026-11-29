@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -26,6 +27,10 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IServiceProvider _serviceProvider;
     private readonly IDeskbandAvailability _deskbandAvailability;
     private readonly ILogger<SettingsViewModel>? _logger;
+
+    private bool _launchDraft;
+    private bool _launchDraftTouched;
+    private bool _suppressMetricWriteThrough;
 
     public AppConfig Config => _settingsManager.Current;
 
@@ -80,15 +85,21 @@ public partial class SettingsViewModel : ObservableObject
     };
 
     /// <summary>
-    /// Launch-at-Windows-startup toggle. Backed directly by the registry (via
-    /// <see cref="IStartupManager"/>), so it applies immediately and always reflects reality —
-    /// it isn't part of settings.json and doesn't wait for Save. True when any entry exists;
-    /// the warning below explains when it points at another copy.
+    /// Draft launch-at-Windows-startup value. It applies only when Save is pressed; Cancel
+    /// restores it from the registry.
     /// </summary>
     public bool LaunchOnStartup
     {
-        get => _startupManager.Registration != StartupRegistration.NotRegistered;
-        set => _startupManager.SetEnabled(value);
+        get => _launchDraft;
+        set
+        {
+            if (_launchDraft == value) return;
+
+            _launchDraft = value;
+            _launchDraftTouched = true;
+            OnPropertyChanged();
+            RaiseHasChanges();
+        }
     }
 
     /// <summary>True when the Run value points at a different exe than the running one.</summary>
@@ -101,6 +112,18 @@ public partial class SettingsViewModel : ObservableObject
     public string? StartupWarningText => IsStartupOtherCopy
         ? $"Startup is registered to another copy: {_startupManager.RegisteredPath}"
         : null;
+
+    /// <summary>True when Save is enabled; the confirm bar is shown when closing while dirty.</summary>
+    public bool HasChanges => _settingsManager.HasPendingChanges || LaunchDraftDiffersFromRegistry;
+
+    [ObservableProperty]
+    private bool _isConfirmBarVisible;
+
+    private bool LaunchDraftDiffersFromRegistry =>
+        _launchDraft != (_startupManager.Registration != StartupRegistration.NotRegistered);
+
+    /// <summary>Raised when a clean close is requested and the window should hide itself.</summary>
+    public event EventHandler? CloseRequested;
 
     public SettingsViewModel(ISettingsManager settingsManager, IProviderManager providerManager,
         IClaudeSession claudeSession, IOpenCodeSession openCodeSession, IMistralSession mistralSession,
@@ -115,6 +138,7 @@ public partial class SettingsViewModel : ObservableObject
         _deskbandAvailability = deskbandAvailability;
         _logger = logger;
         Updates = updates;
+        _launchDraft = IsStartupRegistered;
 
         // The availability can change while the window is open (user moves the taskbar, or a
         // deskband attach fails), and this VM is an app-lifetime singleton, so it stays subscribed.
@@ -125,15 +149,24 @@ public partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(IsDeskbandLatched));
         };
 
-        // App-lifetime singleton: any registry write (tray toggle, self-heal, Use this copy)
-        // refreshes the checkbox and warning without reopening the window.
+        // Any registry write (tray toggle, self-heal, Use this copy) refreshes the checkbox and
+        // warning without reopening the window. A user edit made in the open window wins.
         _startupManager.Changed += (s, e) =>
         {
-            OnPropertyChanged(nameof(LaunchOnStartup));
+            if (!_settingsManager.IsEditing || !_launchDraftTouched)
+            {
+                _launchDraft = IsStartupRegistered;
+                OnPropertyChanged(nameof(LaunchOnStartup));
+            }
+
             OnPropertyChanged(nameof(IsStartupOtherCopy));
             OnPropertyChanged(nameof(StartupRegisteredPath));
             OnPropertyChanged(nameof(StartupWarningText));
+            RaiseHasChanges();
         };
+
+        _settingsManager.PendingChangesChanged += (s, e) => RaiseHasChanges();
+        Config.PropertyChanged += (s, e) => RaiseHasChanges();
 
         // Fetch right away after a login/logout so the new provider's metrics show up (and
         // appear in the Metrics tab) without waiting for the next poll tick.
@@ -163,6 +196,8 @@ public partial class SettingsViewModel : ObservableObject
         _providerManager.KnownMetricNames.CollectionChanged += KnownMetricNames_CollectionChanged;
     }
 
+    private bool IsStartupRegistered => _startupManager.Registration != StartupRegistration.NotRegistered;
+
     private void KnownMetricNames_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (e.NewItems is null) return;
@@ -179,23 +214,33 @@ public partial class SettingsViewModel : ObservableObject
         var isSelected = Config.SelectedMetrics.Count == 0 || Config.SelectedMetrics.Contains(name);
         var label = Config.MetricLabels.TryGetValue(name, out var l) ? l : string.Empty;
         var color = Config.MetricColors.TryGetValue(name, out var c) ? c : null;
-        MetricOptions.Add(new MetricOption(name, isSelected, label, color));
+        var option = new MetricOption(name, isSelected, label, color);
+        option.PropertyChanged += MetricOption_PropertyChanged;
+        MetricOptions.Add(option);
     }
 
     /// <summary>
-    /// Re-applies the saved selection to every metric option, discarding any unsaved
-    /// checkbox edits. Called on reopen so a singleton VM never shows abandoned toggles
-    /// from the last time the window was closed without Save.
+    /// Starts an edit session when the window opens and re-applies the committed metric
+    /// settings to the option rows, discarding whatever the closed window last showed.
     /// </summary>
-    public void ResyncMetricSelections()
+    public void BeginEditSession()
     {
-        // Add any newly-discovered metrics that aren't yet in the options list.
+        if (_settingsManager.IsEditing) return;
+
+        _settingsManager.BeginEdit();
+        ResyncMetricOptions();
+        IsConfirmBarVisible = false;
+        ResetLaunchDraft();
+    }
+
+    private void ResyncMetricOptions()
+    {
+        // Add newly-discovered metrics and drop placeholders that may have leaked in.
         foreach (var name in _providerManager.KnownMetricNames)
         {
             AddMetricOption(name);
         }
 
-        // Remove any placeholder metrics that may have leaked into the options.
         for (var i = MetricOptions.Count - 1; i >= 0; i--)
         {
             if (ProviderManager.IsPlaceholderMetric(MetricOptions[i].Name))
@@ -204,18 +249,77 @@ public partial class SettingsViewModel : ObservableObject
             }
         }
 
-        foreach (var option in MetricOptions)
+        _suppressMetricWriteThrough = true;
+        try
         {
-            option.IsSelected = Config.SelectedMetrics.Count == 0 || Config.SelectedMetrics.Contains(option.Name);
-            option.CustomLabel = Config.MetricLabels.TryGetValue(option.Name, out var l) ? l : string.Empty;
-            option.CustomColor = Config.MetricColors.TryGetValue(option.Name, out var c) ? c : null;
+            foreach (var option in MetricOptions)
+            {
+                option.IsSelected = Config.SelectedMetrics.Count == 0 || Config.SelectedMetrics.Contains(option.Name);
+                option.CustomLabel = Config.MetricLabels.TryGetValue(option.Name, out var l) ? l : string.Empty;
+                option.CustomColor = Config.MetricColors.TryGetValue(option.Name, out var c) ? c : null;
+            }
+        }
+        finally
+        {
+            _suppressMetricWriteThrough = false;
         }
     }
+
+    private void MetricOption_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_suppressMetricWriteThrough) return;
+
+        ApplyMetricOptionsToConfig();
+    }
+
+    /// <summary>
+    /// Writes the option rows into a fresh Config selection/labels/colors set. ProviderManager
+    /// re-filters automatically on those property changes, which is the live preview.
+    /// </summary>
+    private void ApplyMetricOptionsToConfig()
+    {
+        Config.SelectedMetrics = MetricOptions.Where(o => o.IsSelected).Select(o => o.Name).ToList();
+
+        Config.MetricLabels = MetricOptions
+            .Where(o => !string.IsNullOrWhiteSpace(o.CustomLabel))
+            .ToDictionary(o => o.Name, o => o.CustomLabel.Trim());
+        Config.MetricColors = MetricOptions
+            .Where(o => !string.IsNullOrWhiteSpace(o.CustomColor))
+            .ToDictionary(o => o.Name, o => o.CustomColor!);
+    }
+
+    private void ResetLaunchDraft()
+    {
+        _launchDraft = IsStartupRegistered;
+        _launchDraftTouched = false;
+        OnPropertyChanged(nameof(LaunchOnStartup));
+        RaiseHasChanges();
+    }
+
+    private void ApplyLaunchDraft()
+    {
+        if (LaunchDraftDiffersFromRegistry)
+        {
+            _startupManager.SetEnabled(_launchDraft);
+        }
+
+        _launchDraftTouched = false;
+        RaiseHasChanges();
+    }
+
+    private void RaiseHasChanges() => OnPropertyChanged(nameof(HasChanges));
 
     public string LogsFolderPath => LogPaths.Directory;
 
     [RelayCommand]
-    private void UseThisCopy() => _startupManager.SetEnabled(true);
+    private void UseThisCopy()
+    {
+        _startupManager.SetEnabled(true);
+        _launchDraft = true;
+        _launchDraftTouched = false;
+        OnPropertyChanged(nameof(LaunchOnStartup));
+        RaiseHasChanges();
+    }
 
     [RelayCommand]
     private void OpenLogsFolder()
@@ -242,21 +346,46 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Save(Window window)
+    private void Save(Window? window)
     {
-        Config.SelectedMetrics = MetricOptions.Where(o => o.IsSelected).Select(o => o.Name).ToList();
-
-        // Persist only the non-empty per-metric overrides, keyed by metric name (the same key
-        // ProviderManager.ApplyUserCustomizations reads back).
-        Config.MetricLabels = MetricOptions
-            .Where(o => !string.IsNullOrWhiteSpace(o.CustomLabel))
-            .ToDictionary(o => o.Name, o => o.CustomLabel.Trim());
-        Config.MetricColors = MetricOptions
-            .Where(o => !string.IsNullOrWhiteSpace(o.CustomColor))
-            .ToDictionary(o => o.Name, o => o.CustomColor!);
-
-        _settingsManager.Save();
+        ApplyMetricOptionsToConfig();
+        ApplyLaunchDraft();
+        _settingsManager.CommitEdit();
+        IsConfirmBarVisible = false;
+        RaiseHasChanges();
         // The settings window is a singleton: never Close() it (that disposes it), just hide.
         window?.Hide();
+    }
+
+    [RelayCommand]
+    private void Cancel(Window? window)
+    {
+        _settingsManager.CancelEdit();
+        ResetLaunchDraft();
+        ResyncMetricOptions();
+        IsConfirmBarVisible = false;
+        RaiseHasChanges();
+        window?.Hide();
+    }
+
+    [RelayCommand]
+    private void Discard(Window? window) => Cancel(window);
+
+    [RelayCommand]
+    private void KeepEditing() => IsConfirmBarVisible = false;
+
+    [RelayCommand]
+    private void RequestClose()
+    {
+        if (!HasChanges)
+        {
+            _settingsManager.CancelEdit();
+            ResetLaunchDraft();
+            RaiseHasChanges();
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        IsConfirmBarVisible = true;
     }
 }

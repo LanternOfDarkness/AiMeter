@@ -178,6 +178,13 @@ Example:
 ✓ Cursor Fast
 ```
 
+Settings previews every change on the widget immediately. The window runs inside an edit
+session: **Save** commits the preview and writes it to disk, while **Cancel** (or closing
+without saving) restores the committed values. Metric visibility, labels and colors are
+part of the preview too, so the widget updates per keystroke. Launch at Windows startup is
+a draft until Save; account sign-in stays immediate because it is an action, not a
+preference.
+
 ## Provider Architecture
 
 ``` csharp

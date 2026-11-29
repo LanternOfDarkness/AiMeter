@@ -2,6 +2,18 @@
 
 All notable changes to AiMeter are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Settings preview and Save/Cancel** — every setting now previews on the widget live and is
+  written only when **Save** is pressed. **Cancel**, or closing the window and discarding,
+  restores the values from when Settings opened. Launch at Windows startup follows the same
+  rule, and closing with unsaved changes asks instead of silently keeping them.
+
+### Fixed
+- **Abandoned settings no longer become permanent** — closing Settings without saving no
+  longer leaves preview values in memory for the next unrelated save to write.
+
 ## [2.2.0] - 2026-11-30
 
 ### Added

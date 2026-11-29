@@ -65,6 +65,14 @@ Windows user.
 
 Full details: [CHANGELOG.md](CHANGELOG.md).
 
+## Settings
+
+Every change previews on the widget immediately. **Save** writes the settings to disk;
+**Cancel**, or closing the window and choosing **Discard**, puts everything back to how it
+was when Settings opened. Closing with unsaved changes asks first instead of silently
+keeping them. Launch at Windows startup follows the same Save/Cancel rule. Account
+sign-in is the exception: it takes effect immediately.
+
 ## Features
 
 - **Claude, OpenCode and Mistral together.** Track them side by side; deselect any metric

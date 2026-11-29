@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+using System;
+using System.IO;
 using AiMeter.Managers;
 using AiMeter.Providers;
 using AiMeter.Services;
@@ -9,11 +10,17 @@ using Xunit;
 
 namespace AiMeter.Tests;
 
-public class SettingsViewModelStartupTests
+public sealed class SettingsViewModelStartupTests : IDisposable
 {
-    private static SettingsViewModel BuildVm(FakeStartupManager startup)
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"aimeter-settings-{Guid.NewGuid():N}.json");
+
+    public void Dispose()
     {
-        var settings = new FakeSettingsManager();
+        if (File.Exists(_path)) File.Delete(_path);
+    }
+
+    private SettingsViewModel BuildVm(ISettingsManager settings, FakeStartupManager startup)
+    {
         var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
         var updates = new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
         return new SettingsViewModel(settings, manager, new FakeClaudeSession(), new FakeOpenCodeSession(),
@@ -29,7 +36,7 @@ public class SettingsViewModelStartupTests
             Registration = StartupRegistration.OtherPath,
             RegisteredPath = @"C:\Old\AiMeter.exe",
         };
-        var vm = BuildVm(startup);
+        var vm = BuildVm(new SettingsManager(_path), startup);
 
         vm.LaunchOnStartup.Should().BeTrue();
         vm.IsStartupOtherCopy.Should().BeTrue();
@@ -45,7 +52,7 @@ public class SettingsViewModelStartupTests
             Registration = StartupRegistration.OtherPath,
             RegisteredPath = @"C:\Old\AiMeter.exe",
         };
-        var vm = BuildVm(startup);
+        var vm = BuildVm(new SettingsManager(_path), startup);
 
         vm.UseThisCopyCommand.Execute(null);
 
@@ -60,8 +67,8 @@ public class SettingsViewModelStartupTests
     public void Startup_changed_event_refreshes_the_checkbox_and_warning()
     {
         var startup = new FakeStartupManager();
-        var vm = BuildVm(startup);
-        var changed = new List<string?>();
+        var vm = BuildVm(new SettingsManager(_path), startup);
+        var changed = new System.Collections.Generic.List<string?>();
         vm.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
 
         startup.SetEnabled(true);
@@ -70,5 +77,56 @@ public class SettingsViewModelStartupTests
         changed.Should().Contain(nameof(SettingsViewModel.LaunchOnStartup));
         changed.Should().Contain(nameof(SettingsViewModel.IsStartupOtherCopy));
         changed.Should().Contain(nameof(SettingsViewModel.StartupWarningText));
+    }
+
+    [Fact]
+    public void Launch_draft_does_not_write_until_save()
+    {
+        var startup = new FakeStartupManager();
+        var vm = BuildVm(new SettingsManager(_path), startup);
+
+        vm.BeginEditSession();
+        vm.LaunchOnStartup = true;
+
+        startup.Registration.Should().Be(StartupRegistration.NotRegistered,
+            "the draft is applied to the registry only on Save");
+        vm.HasChanges.Should().BeTrue();
+
+        vm.SaveCommand.Execute(null);
+
+        startup.Registration.Should().Be(StartupRegistration.CurrentExe);
+        vm.LaunchOnStartup.Should().BeTrue();
+        vm.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Cancel_does_not_write_the_launch_draft()
+    {
+        var startup = new FakeStartupManager();
+        var vm = BuildVm(new SettingsManager(_path), startup);
+
+        vm.BeginEditSession();
+        vm.LaunchOnStartup = true;
+        vm.CancelCommand.Execute(null);
+
+        startup.Registration.Should().Be(StartupRegistration.NotRegistered);
+        vm.LaunchOnStartup.Should().BeFalse();
+        vm.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void External_registry_change_does_not_clobber_an_untouched_edit()
+    {
+        var startup = new FakeStartupManager();
+        var vm = BuildVm(new SettingsManager(_path), startup);
+
+        vm.BeginEditSession();
+        vm.LaunchOnStartup = true;
+
+        // Another app path writes the registry while the window is open.
+        startup.SetEnabled(false);
+
+        vm.LaunchOnStartup.Should().BeTrue("a user edit must win over the registry refresh");
+        vm.HasChanges.Should().BeTrue();
     }
 }
