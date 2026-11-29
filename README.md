@@ -17,12 +17,12 @@ Extra Usage limits), **OpenCode** (Go rolling, weekly and monthly usage) and **M
 
 ## Download
 
-**Latest release: v2.1.0**:
-[AiMeter.exe](https://github.com/LanternOfDarkness/AiMeter/releases/download/v2.1.0/AiMeter.exe)
+**Latest release: v2.2.0**:
+[AiMeter.exe](https://github.com/LanternOfDarkness/AiMeter/releases/download/v2.2.0/AiMeter.exe)
 (30.1 MiB, win-x64)
 
 ```
-SHA-256: 85A49FA865E751AD9D765A4625E72593CBA55365AB8797B954B2A53A4F605263
+SHA-256: b83bb8b87984d877bab4a9c429a57a40e982da409a17f966c57da6a6cc1890c7
 ```
 
 It's a single portable `AiMeter.exe`: no installer, no zip. Put it in any folder you can
