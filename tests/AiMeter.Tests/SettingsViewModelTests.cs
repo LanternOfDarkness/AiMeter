@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AiMeter.Managers;
 using AiMeter.Models;
+using AiMeter.Services;
 using AiMeter.Providers;
 using AiMeter.Tests.Fakes;
 using AiMeter.ViewModels;
@@ -33,8 +34,11 @@ public sealed class SettingsViewModelTests : IDisposable
     {
         startup ??= new FakeStartupManager();
         var updates = new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
-        return new SettingsViewModel(settings, manager, new FakeClaudeSession(), new FakeOpenCodeSession(),
-            new FakeMistralSession(), startup, new FakeServiceProvider(), updates,
+        var services = new FakeServiceProvider()
+            .With(typeof(IClaudeSession), new FakeClaudeSession())
+            .With(typeof(IOpenCodeSession), new FakeOpenCodeSession())
+            .With(typeof(IMistralSession), new FakeMistralSession());
+        return new SettingsViewModel(settings, manager, startup, services, updates,
             new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
     }
 

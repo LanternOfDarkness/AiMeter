@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AiMeter.Managers;
 using AiMeter.Models;
+using AiMeter.Services;
 using AiMeter.Providers;
 using AiMeter.Tests.Fakes;
 using AiMeter.ViewModels;
@@ -20,10 +21,15 @@ public class SettingsViewModelCustomizationTests
     };
 
     private static SettingsViewModel BuildVm(FakeSettingsManager settings, ProviderManager manager)
-        => new(settings, manager, new FakeClaudeSession(), new FakeOpenCodeSession(), new FakeMistralSession(),
-            new FakeStartupManager(), new FakeServiceProvider(),
+    {
+        var services = new FakeServiceProvider()
+            .With(typeof(IClaudeSession), new FakeClaudeSession())
+            .With(typeof(IOpenCodeSession), new FakeOpenCodeSession())
+            .With(typeof(IMistralSession), new FakeMistralSession());
+        return new(settings, manager, new FakeStartupManager(), services,
             new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher()),
             new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
+    }
 
     [Fact]
     public async Task Save_persists_only_non_empty_label_and_color_overrides()

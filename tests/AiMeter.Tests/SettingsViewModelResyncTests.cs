@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AiMeter.Managers;
 using AiMeter.Models;
+using AiMeter.Services;
 using AiMeter.Providers;
 using AiMeter.Tests.Fakes;
 using AiMeter.ViewModels;
@@ -29,9 +30,12 @@ public class SettingsViewModelResyncTests
         var session = new FakeClaudeSession();
         var openCodeSession = new FakeOpenCodeSession();
         var mistralSession = new FakeMistralSession();
-        var sp = new FakeServiceProvider();
+        var sp = new FakeServiceProvider()
+            .With(typeof(IClaudeSession), session)
+            .With(typeof(IOpenCodeSession), openCodeSession)
+            .With(typeof(IMistralSession), mistralSession);
         updates ??= new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
-        return new SettingsViewModel(settings, manager, session, openCodeSession, mistralSession, startup, sp, updates,
+        return new SettingsViewModel(settings, manager, startup, sp, updates,
             availability ?? new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
     }
 

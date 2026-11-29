@@ -67,22 +67,9 @@ public partial class SettingsViewModel : ObservableObject
 
     /// <summary>
     /// Preset palette for the per-metric color picker. "Auto" (null) reverts a metric to the
-    /// quota-threshold palette; the rest are stored as hex in AppConfig.MetricColors. A curated
-    /// list avoids pulling in a third-party color-picker control.
+    /// quota-threshold palette; the rest are stored as hex in AppConfig.MetricColors.
     /// </summary>
-    public IReadOnlyList<ColorPreset> ColorPresets { get; } = new List<ColorPreset>
-    {
-        new("Auto (quota)", null),
-        new("Green", "#2ECC71"),
-        new("Blue", "#3498DB"),
-        new("Orange", "#E67E22"),
-        new("Red", "#E74C3C"),
-        new("Purple", "#9B59B6"),
-        new("Teal", "#1ABC9C"),
-        new("Pink", "#E84393"),
-        new("Yellow", "#F1C40F"),
-        new("Gray", "#95A5A6"),
-    };
+    public IReadOnlyList<ColorPreset> ColorPresets => ColorPreset.Defaults;
 
     /// <summary>
     /// Draft launch-at-Windows-startup value. It applies only when Save is pressed; Cancel
@@ -126,7 +113,6 @@ public partial class SettingsViewModel : ObservableObject
     public event EventHandler? CloseRequested;
 
     public SettingsViewModel(ISettingsManager settingsManager, IProviderManager providerManager,
-        IClaudeSession claudeSession, IOpenCodeSession openCodeSession, IMistralSession mistralSession,
         IStartupManager startupManager,
         IServiceProvider serviceProvider, UpdateViewModel updates, IDeskbandAvailability deskbandAvailability,
         ILogger<SettingsViewModel>? logger = null)
@@ -168,25 +154,10 @@ public partial class SettingsViewModel : ObservableObject
         _settingsManager.PendingChangesChanged += (s, e) => RaiseHasChanges();
         Config.PropertyChanged += (s, e) => RaiseHasChanges();
 
-        // Fetch right away after a login/logout so the new provider's metrics show up (and
-        // appear in the Metrics tab) without waiting for the next poll tick.
-        void RefreshNow() => _ = _providerManager.RefreshAsync();
-
-        Accounts.Add(new AccountRowViewModel(claudeSession,
-            () => serviceProvider.GetRequiredService<AuthWindow>(),
-            "Requires logging into Claude.ai to fetch web limits.", RefreshNow));
-        Accounts.Add(new AccountRowViewModel(openCodeSession,
-            () => serviceProvider.GetRequiredService<OpenCodeAuthWindow>(),
-            "Requires logging into opencode.ai to fetch usage.", RefreshNow));
-        Accounts.Add(new AccountRowViewModel(mistralSession,
-            () => serviceProvider.GetRequiredService<MistralKeyWindow>(),
-            "Enter a Mistral API key with the see_org_inference_usage permission (console.mistral.ai → API keys).",
-            RefreshNow,
-            loggedInActionText: "Remove key",
-            signedOutStatus: "Status: No API key",
-            signedInStatus: "Status: API key set ✔️",
-            signedInNoteFormat: "Status: API key set · {0}",
-            signedOutActionText: "Set API key"));
+        foreach (var account in AccountRowFactory.Create(serviceProvider, providerManager))
+        {
+            Accounts.Add(account);
+        }
 
         foreach (var name in _providerManager.KnownMetricNames)
         {
@@ -211,10 +182,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (MetricOptions.Any(o => o.Name == name)) return;
 
-        var isSelected = Config.SelectedMetrics.Count == 0 || Config.SelectedMetrics.Contains(name);
-        var label = Config.MetricLabels.TryGetValue(name, out var l) ? l : string.Empty;
-        var color = Config.MetricColors.TryGetValue(name, out var c) ? c : null;
-        var option = new MetricOption(name, isSelected, label, color);
+        var option = MetricOption.FromConfig(name, Config);
         option.PropertyChanged += MetricOption_PropertyChanged;
         MetricOptions.Add(option);
     }

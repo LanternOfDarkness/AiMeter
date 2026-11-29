@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:viewModels="clr-namespace:AiMeter.ViewModels"
+        xmlns:controls="clr-namespace:AiMeter.Views.Controls"
         xmlns:converters="clr-namespace:AiMeter.Converters"
         xmlns:models="clr-namespace:AiMeter.Models"
         mc:Ignorable="d"
@@ -154,36 +155,7 @@
                             <TextBlock Text="METRICS SHOWN" Style="{StaticResource SectionHeader}" />
                             <TextBlock Text="Tick to show a metric; optionally give it a custom label (Compact mode) and bar color."
                                        Style="{StaticResource HintText}" Margin="0,0,0,8" />
-                            <ItemsControl ItemsSource="{Binding MetricOptions}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,0,0,10">
-                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" />
-                                            <StackPanel Orientation="Horizontal" Margin="20,4,0,0">
-                                                <TextBlock Text="Label:" Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                <TextBox Text="{Binding CustomLabel, UpdateSourceTrigger=PropertyChanged}" Width="120" VerticalAlignment="Center" />
-                                                <TextBlock Text="Color:" Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center" Margin="14,0,6,0" />
-                                                <ComboBox Width="120" VerticalAlignment="Center"
-                                                          ItemsSource="{Binding DataContext.ColorPresets, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                          SelectedValuePath="Value" SelectedValue="{Binding CustomColor}">
-                                                    <ComboBox.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <Border Width="12" Height="12" CornerRadius="2" Margin="0,0,6,0"
-                                                                        BorderBrush="#55FFFFFF" BorderThickness="1"
-                                                                        Background="{Binding Value, TargetNullValue=Transparent}" />
-                                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                                                            </StackPanel>
-                                                        </DataTemplate>
-                                                    </ComboBox.ItemTemplate>
-                                                </ComboBox>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Text="No metrics discovered yet — log in and refresh to populate this list." Style="{StaticResource HintText}"
-                                       Visibility="{Binding MetricOptions.Count, Converter={StaticResource CountToVisibilityConverter}}" />
+                            <controls:MetricOptionsEditor ItemsSource="{Binding MetricOptions}" ColorPresets="{Binding ColorPresets}" />
                         </StackPanel>
                     </Border>
                 </ScrollViewer>

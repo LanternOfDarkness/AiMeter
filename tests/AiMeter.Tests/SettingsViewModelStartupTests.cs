@@ -23,8 +23,11 @@ public sealed class SettingsViewModelStartupTests : IDisposable
     {
         var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
         var updates = new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
-        return new SettingsViewModel(settings, manager, new FakeClaudeSession(), new FakeOpenCodeSession(),
-            new FakeMistralSession(), startup, new FakeServiceProvider(), updates,
+        var services = new FakeServiceProvider()
+            .With(typeof(IClaudeSession), new FakeClaudeSession())
+            .With(typeof(IOpenCodeSession), new FakeOpenCodeSession())
+            .With(typeof(IMistralSession), new FakeMistralSession());
+        return new SettingsViewModel(settings, manager, startup, services, updates,
             new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
     }
 

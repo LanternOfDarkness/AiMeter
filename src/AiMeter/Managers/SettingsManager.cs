@@ -80,6 +80,12 @@ public class SettingsManager : ISettingsManager
                 _logger?.LogError(ex, "Error loading settings from {Path}", _settingsFilePath);
             }
         }
+        else
+        {
+            // First run: no settings file yet. Do not write it here; finishing the first-launch
+            // wizard persists it.
+            Current.OnboardingCompleted = false;
+        }
     }
 
     public void Save()

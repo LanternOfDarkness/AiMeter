@@ -101,6 +101,15 @@ public partial class AppConfig : ObservableObject
     [ObservableProperty]
     private bool _hasMistralSession;
 
+    /// <summary>
+    /// True once the first-launch wizard has been shown and finished. Defaults to true so a
+    /// settings file from an older version (which has no such key) never triggers the wizard;
+    /// only a missing settings file sets it to false on load.
+    /// </summary>
+    [ObservableProperty]
+    [property: RuntimeState]
+    private bool _onboardingCompleted = true;
+
     [ObservableProperty]
     private List<string> _selectedMetrics = new();
 
