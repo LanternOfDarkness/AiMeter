@@ -1,7 +1,7 @@
 # Mistral provider — plan
 
 **Date:** 2026-11-29
-**Status:** Implemented; pending live verification with a real Mistral API key
+**Status:** Implemented — commit `1d06755` (v2.2.0)
 **Out of scope:** metering Le Chat/Vibe *message* fair-use limits (Mistral doesn't expose
 them); prepaid credit balance; spend history charts; Enterprise Admin API ingestion; an
 API-key provider abstraction for other services (only Mistral needs one today).

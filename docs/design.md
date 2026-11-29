@@ -223,7 +223,7 @@ Configurable notifications for:
 -   Compact tray popup
 -   **ChatGPT provider** — track ChatGPT Plus/Pro usage limits alongside Claude and OpenCode.
 -   **Reorder metrics** — user-set ordering of metrics in the widget (up/down or drag).
--   **Self-contained installer** — see `docs/plans/2026-07-15-taskbar-mode-docking-installer-design.md`
+-   **Self-contained installer** — see `docs/plans/done/0001-taskbar-mode-docking-installer-design.md`
     for details (bundles the .NET runtime so no network access is needed at install time).
 
 ### Delivered

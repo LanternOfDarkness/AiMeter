@@ -245,7 +245,7 @@ dotnet publish src/AiMeter/AiMeter.csproj -c Release -r win-x64 --self-contained
   prerequisite model). One `AiMeter.exe` file.
 - **Optional:** self-contained single exe (~65–75 MB with .NET 10 + Deskband11Lib) for
   offline / no-runtime installs — this is the "full" variant already listed as a follow-up
-  in `docs/plans/2026-07-15-taskbar-mode-docking-installer-design.md`.
+  in `docs/plans/done/0001-taskbar-mode-docking-installer-design.md`.
 
 Caveats to document: self-contained single-file extracts to `%TEMP%` on each launch (slightly
 slower first paint, temp writable required); both variants still require the WebView2
