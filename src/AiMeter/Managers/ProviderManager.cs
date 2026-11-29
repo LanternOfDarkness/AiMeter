@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -66,6 +67,22 @@ public partial class ProviderManager : ObservableObject, IProviderManager
 
         _cache.Load();
         RestoreCachedSnapshots();
+
+        _settingsManager.Current.PropertyChanged += OnSettingsChanged;
+    }
+
+    /// <summary>
+    /// Re-filters cached data whenever the metric visibility/label/color settings change, so a
+    /// live preview (or an edit-session restore) reaches the widget without the next poll.
+    /// </summary>
+    private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AppConfig.SelectedMetrics)
+            or nameof(AppConfig.MetricLabels)
+            or nameof(AppConfig.MetricColors))
+        {
+            RefilterMetrics();
+        }
     }
 
     /// <summary>

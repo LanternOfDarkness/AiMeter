@@ -256,9 +256,6 @@ public partial class SettingsViewModel : ObservableObject
             .ToDictionary(o => o.Name, o => o.CustomColor!);
 
         _settingsManager.Save();
-        // Re-filter from cache so the widget reflects the new selection/labels/colors instantly
-        // instead of waiting for the next poll tick. No network call.
-        _providerManager.RefilterMetrics();
         // The settings window is a singleton: never Close() it (that disposes it), just hide.
         window?.Hide();
     }

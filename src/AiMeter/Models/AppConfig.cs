@@ -74,22 +74,27 @@ public partial class AppConfig : ObservableObject
     private BarColorMode _barColorMode = BarColorMode.Threshold;
 
     [ObservableProperty]
+    [property: RuntimeState]
     private double? _widgetLeft;
 
     [ObservableProperty]
+    [property: RuntimeState]
     private double? _widgetTop;
 
     /// <summary>Vertical-dock (left/right taskbar) offset along the edge, in DIPs, top coordinate.</summary>
     [ObservableProperty]
+    [property: RuntimeState]
     private double? _taskbarDockTop;
 
     [ObservableProperty]
     private int _pollingIntervalSeconds = 60;
 
     [ObservableProperty]
+    [property: RuntimeState]
     private bool _hasClaudeSession;
 
     [ObservableProperty]
+    [property: RuntimeState]
     private bool _hasOpenCodeSession;
 
     /// <summary>True once a validated Mistral API key is stored (the key itself is DPAPI-protected on disk).</summary>
@@ -105,6 +110,7 @@ public partial class AppConfig : ObservableObject
     /// unchecked stays unchecked. Null = settings file predates this field.
     /// </summary>
     [ObservableProperty]
+    [property: RuntimeState]
     private List<string>? _seenMetrics;
 
     // Serialized under a new JSON name ("LayoutMode", not "WidgetLayoutMode") deliberately:

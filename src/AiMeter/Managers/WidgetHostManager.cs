@@ -31,14 +31,15 @@ public sealed class WidgetHostManager : IDisposable
     // recreation event could otherwise start a second overlapping switch.
     private bool _switching;
 
-    // Set when a mode change arrives while a switch is in flight (the deskband attach can take
-    // up to 10s); re-runs the switch once afterwards so the change isn't dropped.
-    private bool _applyAgain;
-
-    // Set when the library asks for a recreation while a switch is in flight; replayed once
-    // afterwards (and preferred over a queued apply, see EndSwitch).
+    // Set when the library asks for a recreation while a switch is in flight; replayed by the
+    // converging loop (which prefers it over a plain mode re-evaluation, see ApplyMode).
     private bool _recreatePending;
     private bool _disposed;
+
+    // A concurrent config/edge change can invalidate the mode while the deskband attach is in
+    // flight, so ApplyMode re-evaluates after each switch. This bounds the retries in case the
+    // environment keeps changing underneath it.
+    private const int MaxSwitchAttempts = 8;
 
     public WidgetHostManager(WidgetWindow floating, WidgetViewModel viewModel,
         ISettingsManager settingsManager, IDeskbandAvailability availability,
@@ -105,43 +106,77 @@ public sealed class WidgetHostManager : IDisposable
     private async void ApplyMode()
     {
         if (_disposed) return;
-        if (_switching)
-        {
-            _applyAgain = true;
-            return;
-        }
+
+        // A call that arrives during a switch needs no flag: the loop below re-reads the
+        // effective mode after every switch and runs again if it no longer matches.
+        if (_switching) return;
 
         _switching = true;
         try
         {
-            var effective = EffectiveMode();
-            _viewModel.EffectiveLayoutMode = effective;
-            if (effective == WidgetLayoutMode.Deskband)
+            var converged = false;
+            for (var attempt = 0; attempt < MaxSwitchAttempts; attempt++)
             {
-                // Hide through HideByUser so the floating window's self-heal timer doesn't
-                // resurrect it while the deskband host is the visible representation.
-                _floating.HideByUser();
+                if (_disposed) return;
 
-                if (_deskband is null)
+                if (_recreatePending)
                 {
-                    // On failure this latches Taskbar for the session, so the re-evaluation
-                    // below takes the fallback branch and shows the floating window.
-                    await TryCreateAndAttachDeskbandAsync();
-                    effective = EffectiveMode();
-                    _viewModel.EffectiveLayoutMode = effective;
+                    _recreatePending = false;
+                    DisposeDeskband();
+                }
+
+                await ApplyModeOnceAsync();
+                if (_disposed) return;
+
+                // A switch is done only when the host matches what the config/availability now
+                // ask for and no recreation is queued.
+                if (!_recreatePending && EffectiveMode() == _viewModel.EffectiveLayoutMode)
+                {
+                    converged = true;
+                    break;
                 }
             }
 
-            if (effective != WidgetLayoutMode.Deskband)
+            if (!converged)
             {
-                DisposeDeskband();
-                _floating.IsUserHidden = false;
-                _floating.Show();
+                _recreatePending = false;
+                _logger?.LogWarning(
+                    "Layout mode did not converge after {Attempts} switches; last applied mode {Mode}.",
+                    MaxSwitchAttempts, _viewModel.EffectiveLayoutMode);
             }
         }
         finally
         {
-            EndSwitch();
+            _switching = false;
+        }
+    }
+
+    /// <summary>One switch pass: create/dispose the deskband and show/hide the floating window.</summary>
+    private async Task ApplyModeOnceAsync()
+    {
+        var effective = EffectiveMode();
+        _viewModel.EffectiveLayoutMode = effective;
+        if (effective == WidgetLayoutMode.Deskband)
+        {
+            // Hide through HideByUser so the floating window's self-heal timer doesn't
+            // resurrect it while the deskband host is the visible representation.
+            _floating.HideByUser();
+
+            if (_deskband is null)
+            {
+                // On failure this latches Taskbar for the session, so the re-evaluation
+                // below takes the fallback branch and shows the floating window.
+                await TryCreateAndAttachDeskbandAsync();
+                effective = EffectiveMode();
+                _viewModel.EffectiveLayoutMode = effective;
+            }
+        }
+
+        if (effective != WidgetLayoutMode.Deskband)
+        {
+            DisposeDeskband();
+            _floating.IsUserHidden = false;
+            _floating.Show();
         }
     }
 
@@ -191,7 +226,7 @@ public sealed class WidgetHostManager : IDisposable
     /// <summary>
     /// The library recreated the taskbar window (e.g. Explorer restarted). Rebuild the host
     /// against the new taskbar HWND. A recreation that arrives during a switch is queued and
-    /// replayed by <see cref="EndSwitch"/> instead of starting a second overlapping pass.
+    /// picked up by the converging loop in <see cref="ApplyMode"/>.
     /// </summary>
     private void OnRecreationRequired(object? sender, EventArgs e)
     {
@@ -203,33 +238,6 @@ public sealed class WidgetHostManager : IDisposable
         }
 
         DisposeDeskband();
-        ApplyMode();
-    }
-
-    /// <summary>
-    /// Single exit path for both switch holders: releases <c>_switching</c> and replays the
-    /// queued work. A queued recreation wins over a queued apply because the recreation pass
-    /// re-evaluates the mode itself; otherwise one queued <see cref="ApplyMode"/> runs (bounded -
-    /// that pass drains the latch again). A no-op after disposal.
-    /// </summary>
-    private void EndSwitch()
-    {
-        _switching = false;
-
-        if (_disposed) return;
-
-        if (_recreatePending)
-        {
-            _recreatePending = false;
-            _applyAgain = false;
-            DisposeDeskband();
-            ApplyMode();
-            return;
-        }
-
-        if (!_applyAgain) return;
-
-        _applyAgain = false;
         ApplyMode();
     }
 

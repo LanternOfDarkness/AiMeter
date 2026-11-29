@@ -73,4 +73,34 @@ public class ProviderManagerRefilterTests
         manager.Metrics.Select(m => m.Name).Should().Equal(new[] { "A", "B", "C" },
             "the last-good snapshot must retain every metric ever fetched so a re-enabled one reappears immediately");
     }
+
+    [Fact]
+    public async Task Changing_selected_metrics_triggers_a_refilter_without_an_explicit_call()
+    {
+        var settings = new FakeSettingsManager();
+        var provider = new FakeProvider { Metrics = Sample() };
+        var manager = new ProviderManager(new IProvider[] { provider }, settings);
+
+        await manager.RefreshAsync();
+        manager.Metrics.Select(m => m.Name).Should().Equal("A", "B", "C");
+
+        settings.Current.SelectedMetrics = new List<string> { "B" };
+
+        manager.Metrics.Select(m => m.Name).Should().Equal(new[] { "B" },
+            "the manager must re-filter on the metric-setting PropertyChanged");
+    }
+
+    [Fact]
+    public async Task Changing_metric_labels_triggers_a_refilter_without_an_explicit_call()
+    {
+        var settings = new FakeSettingsManager();
+        var provider = new FakeProvider { Metrics = Sample() };
+        var manager = new ProviderManager(new IProvider[] { provider }, settings);
+
+        await manager.RefreshAsync();
+
+        settings.Current.MetricLabels = new Dictionary<string, string> { ["A"] = "Alpha" };
+
+        manager.Metrics.Single(m => m.Name == "A").DisplayName.Should().Be("Alpha");
+    }
 }
