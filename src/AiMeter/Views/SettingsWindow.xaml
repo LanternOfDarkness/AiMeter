@@ -3,12 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:viewModels="clr-namespace:AiMeter.ViewModels"
         xmlns:controls="clr-namespace:AiMeter.Views.Controls"
         xmlns:converters="clr-namespace:AiMeter.Converters"
         xmlns:models="clr-namespace:AiMeter.Models"
         mc:Ignorable="d"
-        Title="AiMeter Settings" Height="560" Width="660" MinHeight="480" MinWidth="560"
+        Title="AiMeter Settings" Height="620" Width="900" MinHeight="520" MinWidth="780"
         WindowStartupLocation="CenterScreen" ResizeMode="CanResizeWithGrip"
         Icon="pack://application:,,,/app.ico"
         Background="#1C1C1E">
@@ -19,7 +18,6 @@
                 <ResourceDictionary Source="/Styles/SettingsStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <converters:EnumToBooleanConverter x:Key="EnumToBooleanConverter" />
-            <converters:CountToVisibilityConverter x:Key="CountToVisibilityConverter" />
             <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
@@ -28,364 +26,938 @@
                     <PropertyGroupDescription PropertyName="GroupName" />
                 </CollectionViewSource.GroupDescriptions>
             </CollectionViewSource>
+
+            <!-- Index entry: flat row, brighter on hover, accent-soft for the current section
+                 (mockup B .idx-item). BorderBrush carries the icon stroke color. -->
+            <Style x:Key="IndexItem" TargetType="ListBoxItem">
+                <Setter Property="Foreground" Value="#9A9AA0" />
+                <Setter Property="BorderBrush" Value="#9A9AA0" />
+                <Setter Property="FontSize" Value="12.5" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Padding" Value="7,12" />
+                <Setter Property="Margin" Value="0,0,0,1" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="7"
+                                    Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                <ContentPresenter />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#232326" />
+                                    <Setter Property="Foreground" Value="#F5F5F7" />
+                                    <Setter Property="BorderBrush" Value="#F5F5F7" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#297C6CFF" />
+                                    <Setter Property="Foreground" Value="White" />
+                                    <Setter Property="BorderBrush" Value="#7C6CFF" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid Margin="18">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="236" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="0" Text="AiMeter Settings" Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,0,0,14" />
+        <!-- ===== Left: section index ===== -->
+        <Grid Grid.Column="0" Background="#161618">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <TabControl Grid.Row="1">
+            <TextBlock Grid.Row="0" Text="Settings" Foreground="White" FontSize="16" FontWeight="Bold"
+                       Margin="22,18,0,12" />
 
-            <!-- ===== Widget: overall look ===== -->
-            <TabItem Header="Widget">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,4,6,0">
-                    <StackPanel>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="APPEARANCE" Style="{StaticResource SectionHeader}" />
-
-                                <CheckBox Content="Enable widget opacity" IsChecked="{Binding Config.OpacityEnabled}" Margin="0,0,0,8" />
-                                <TextBlock Text="Widget Opacity" Foreground="White" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14" IsEnabled="{Binding Config.OpacityEnabled}">
-                                    <Slider Minimum="0.1" Maximum="1.0" Value="{Binding Config.WidgetOpacity}" Width="240" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Config.WidgetOpacity, StringFormat={}{0:P0}}" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-
-                                <TextBlock Text="Background Opacity" Foreground="White" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                    <Slider Minimum="0.0" Maximum="1.0" Value="{Binding Config.BackgroundOpacity}" Width="240" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Config.BackgroundOpacity, StringFormat={}{0:P0}}" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-
-                                <TextBlock Text="Widget Padding" Foreground="White" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal">
-                                    <Slider Minimum="2" Maximum="20" Value="{Binding Config.WidgetPadding}" Width="240" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Config.WidgetPadding, StringFormat={}{0:0}px}" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="TEXT" Style="{StaticResource SectionHeader}" />
-
-                                <TextBlock Text="Font" Foreground="White" Margin="0,0,0,6" />
-                                <ComboBox ItemsSource="{Binding Source={StaticResource FontChoicesView}}"
-                                          SelectedItem="{Binding SelectedFont}"
-                                          TextSearch.TextPath="DisplayName"
-                                          IsTextSearchEnabled="True"
-                                          VirtualizingPanel.IsVirtualizing="True"
-                                          VirtualizingPanel.VirtualizationMode="Recycling"
-                                          VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                                          Width="240" HorizontalAlignment="Left" Margin="0,0,0,4">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding DisplayName}" FontFamily="{Binding Family}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                    <ComboBox.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <VirtualizingStackPanel />
-                                        </ItemsPanelTemplate>
-                                    </ComboBox.ItemsPanel>
-                                    <ComboBox.GroupStyle>
-                                        <GroupStyle>
-                                            <GroupStyle.HeaderTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource SectionHeader}"
-                                                               Margin="0,8,0,4" />
-                                                </DataTemplate>
-                                            </GroupStyle.HeaderTemplate>
-                                        </GroupStyle>
-                                    </ComboBox.GroupStyle>
-                                </ComboBox>
-                                <TextBlock Text="Ubuntu and Ubuntu Mono are included with AiMeter."
-                                           Style="{StaticResource HintText}" Margin="0,0,0,14" />
-
-                                <TextBlock Text="Font Size" Foreground="White" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                    <Slider Minimum="8" Maximum="18" Value="{Binding Config.WidgetFontSize}" Width="240" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Config.WidgetFontSize, StringFormat={}{0:0}px}" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-
-                                <CheckBox Content="Show numeric values (% and reset time)" IsChecked="{Binding Config.ShowNumericValues}" />
-                                <TextBlock Text="When off, the widget shows just the label and colored bar; numbers stay available on hover."
-                                           Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="LAYOUT" Style="{StaticResource SectionHeader}" />
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton Content="Compact (bars)" Margin="0,0,14,0"
-                                                 IsChecked="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Compact}}" />
-                                    <RadioButton Content="Taskbar (docked)" Margin="0,0,14,0"
-                                                 IsChecked="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Taskbar}}" />
-                                    <RadioButton Content="Deskband (in taskbar)"
-                                                 IsEnabled="{Binding IsDeskbandAvailable}"
-                                                 IsChecked="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Deskband}}" />
-                                </StackPanel>
-                                <TextBlock Text="Deskband mode requires Windows 11 24H2 (build 26100) or later." Style="{StaticResource HintText}"
-                                           Visibility="{Binding IsDeskbandSupported, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                <TextBlock Text="Deskband couldn't attach to the taskbar. AiMeter will try again on the next start." Style="{StaticResource HintText}"
-                                           Visibility="{Binding IsDeskbandLatched, Converter={StaticResource BooleanToVisibilityConverter}}" />
-
-                                <TextBlock Text="Bar orientation:" Foreground="White" Margin="0,12,0,6" />
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton Content="Horizontal" Margin="0,0,14,0"
-                                                 IsChecked="{Binding Config.BarOrientation, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarOrientation.Horizontal}}" />
-                                    <RadioButton Content="Vertical" Margin="0,0,14,0"
-                                                 IsChecked="{Binding Config.BarOrientation, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarOrientation.Vertical}}" />
-                                    <RadioButton Content="Auto"
-                                                 IsChecked="{Binding Config.BarOrientation, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarOrientation.Auto}}" />
-                                </StackPanel>
-                                <TextBlock Text="Auto follows the taskbar: vertical bars when it's docked to the left or right, matching each layout's dock. Horizontal and Vertical force the axis everywhere; in Taskbar mode the docked window keeps the taskbar's shape, so an orientation forced against it can clip."
-                                           Style="{StaticResource HintText}" />
-
-                                <CheckBox Content="Show the widget" IsChecked="{Binding Config.WidgetVisible}"
-                                          Margin="0,12,0,4" />
-                                <TextBlock Text="Turn off for tray-only mode: left-click the tray icon to see usage. The layout above applies when the widget is shown."
-                                           Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </Border>
-
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ===== Compact: bars-layout tuning ===== -->
-            <TabItem Header="Compact">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,4,6,0">
-                    <StackPanel>
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="COMPACT BARS" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="These apply to the Compact (bars) layout." Style="{StaticResource HintText}" Margin="0,0,0,12" />
-
-                                <TextBlock Text="Bars per Column" Foreground="White" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                    <Slider Minimum="1" Maximum="20" Value="{Binding Config.BarsPerColumn}" Width="240" VerticalAlignment="Center"
-                                            IsSnapToTickEnabled="True" TickFrequency="1" />
-                                    <TextBlock Text="{Binding Config.BarsPerColumn}" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock Text="Once a column reaches this many bars, the rest wrap into a new column." Style="{StaticResource HintText}" Margin="0,-8,0,14" />
-
-                                <TextBlock Text="Column Gap" Foreground="White" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                    <Slider Minimum="0" Maximum="40" Value="{Binding Config.CompactColumnGap}" Width="240" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Config.CompactColumnGap, StringFormat={}{0:0}px}" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-
-                                <TextBlock Text="Bar Width" Foreground="White" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                    <Slider Minimum="60" Maximum="300" Value="{Binding Config.BarWidth}" Width="240" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Config.BarWidth, StringFormat={}{0:0}px}" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock Text="The bar track's length: its width for horizontal bars, its height for vertical bars." Style="{StaticResource HintText}" Margin="0,-8,0,14" />
-
-                                <TextBlock Text="Cell Gap" Foreground="White" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal">
-                                    <Slider Minimum="0" Maximum="24" Value="{Binding Config.CompactCellGap}" Width="240" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Config.CompactCellGap, StringFormat={}{0:0}px}" Foreground="White" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ===== Metrics: per-metric visibility, label, color ===== -->
-            <TabItem Header="Metrics">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,4,6,0">
-                    <Border Style="{StaticResource SectionCard}">
-                        <StackPanel>
-                            <TextBlock Text="METRICS SHOWN" Style="{StaticResource SectionHeader}" />
-                            <TextBlock Text="Tick to show a metric; optionally give it a custom label (Compact mode) and bar color."
-                                       Style="{StaticResource HintText}" Margin="0,0,0,8" />
-                            <controls:MetricOptionsEditor ItemsSource="{Binding MetricOptions}" ColorPresets="{Binding ColorPresets}" />
-                        </StackPanel>
-                    </Border>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- ===== General: behavior, alerts, accounts ===== -->
-            <TabItem Header="General">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,4,6,0">
-                    <StackPanel>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="GENERAL" Style="{StaticResource SectionHeader}" />
-                                <CheckBox Content="Launch at Windows startup" IsChecked="{Binding LaunchOnStartup}" Margin="0,0,0,8" />
-                                <StackPanel Margin="20,0,0,8"
-                                            Visibility="{Binding IsStartupOtherCopy, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <TextBlock Text="{Binding StartupWarningText}" TextWrapping="Wrap"
-                                               Foreground="#E67E22" Margin="0,0,0,6" />
-                                    <Button Content="Use this copy" Command="{Binding UseThisCopyCommand}"
-                                            HorizontalAlignment="Left" />
-                                </StackPanel>
-                                <CheckBox Content="Show over fullscreen apps" IsChecked="{Binding Config.ShowOverFullscreen}" />
-                                <TextBlock Text="Keeps the widget on top of borderless-fullscreen games. True exclusive-fullscreen apps can't be overlaid by any window."
-                                           Style="{StaticResource HintText}" />
-
-                                <Button Content="Run setup again"
-                                        Command="{Binding RunSetupAgainCommand}"
-                                        CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                        Width="150" Height="30" HorizontalAlignment="Left" Margin="0,14,0,0" />
-                                <TextBlock Text="Reopens the first-launch setup wizard with your current choices."
-                                           Style="{StaticResource HintText}" Margin="0,4,0,0" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="COLORS" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="How the uncustomized metric bars are colored." Style="{StaticResource HintText}" Margin="0,0,0,10" />
-                                <RadioButton Content="Threshold — green / yellow / red (current)" Margin="0,0,0,6"
-                                             IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Threshold}}" />
-                                <RadioButton Content="Progressive — smooth color by remaining %" Margin="0,0,0,6"
-                                             IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Progressive}}" />
-                                <RadioButton Content="Pace — color by remaining quota vs. time to reset" Margin="0,0,0,6"
-                                             IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Pace}}" />
-                                <TextBlock Text="Per-metric custom colors (Metrics tab) still override the selected mode." Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="ALERTS" Style="{StaticResource SectionHeader}" />
-                                <CheckBox Content="Enable notifications" IsChecked="{Binding Config.NotificationsEnabled}" Margin="0,0,0,10" />
-
-                                <StackPanel IsEnabled="{Binding Config.NotificationsEnabled}">
-                                    <CheckBox Content="Notify when quota is low" IsChecked="{Binding Config.NotifyOnLowQuota}" />
-                                    <StackPanel Orientation="Horizontal" Margin="20,2,0,10">
-                                        <TextBlock Text="Threshold:" Foreground="#AAAAAA" VerticalAlignment="Center" FontSize="11" />
-                                        <Slider Minimum="5" Maximum="50" Value="{Binding Config.LowQuotaThreshold}" Width="150" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding Config.LowQuotaThreshold, StringFormat={}{0:0}%}" Foreground="White" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11" />
-                                    </StackPanel>
-
-                                    <CheckBox Content="Notify when quota is exhausted" IsChecked="{Binding Config.NotifyOnExhausted}" />
-                                    <CheckBox Content="Notify when quota resets" IsChecked="{Binding Config.NotifyOnReset}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="UPDATES" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="{Binding Updates.CurrentVersionText, StringFormat={}Current version: {0}}" Foreground="White" />
-
-                                <CheckBox Content="Check for updates automatically"
-                                          IsChecked="{Binding Config.CheckForUpdatesAutomatically}" Margin="0,8,0,0" />
-                                <TextBlock Text="Checked daily in the background. Downloads still require your approval."
-                                           Style="{StaticResource HintText}" Margin="0,2,0,0" />
-
-                                <TextBlock Text="{Binding Updates.LastCheckedText, StringFormat={}Last checked: {0}}"
-                                           Foreground="White" Margin="0,10,0,0" />
-                                <TextBlock Text="{Binding Updates.StatusText, StringFormat={}Status: {0}}"
-                                           Foreground="White" TextWrapping="Wrap" Margin="0,2,0,0" />
-
-                                <TextBlock Text="{Binding Updates.InstallUnavailableReason}" Margin="0,4,0,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource HintText}">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Updates.InstallUnavailableReason}" Value="{x:Null}">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-
-                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Button Content="Check now" Command="{Binding Updates.CheckNowCommand}"
-                                            IsEnabled="{Binding Updates.CanCheckNow}"
-                                            Width="110" Height="30" Margin="0,0,8,0" />
-                                    <Button Content="Open update" Command="{Binding ShowUpdateWindowCommand}"
-                                            Width="130" Height="30" Background="#2ECC71" FontWeight="Bold"
-                                            Visibility="{Binding Updates.HasAvailableUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="ACCOUNTS" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="Sign-in changes take effect immediately." Style="{StaticResource HintText}" Margin="0,0,0,8" />
-                                <ItemsControl ItemsSource="{Binding Accounts}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Margin="0,0,0,12">
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                                    <Button Content="{Binding ButtonText}" Command="{Binding ActionCommand}" Width="150" Height="30" HorizontalAlignment="Left" />
-                                                    <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusColor}" VerticalAlignment="Center" Margin="15,0,0,0" FontWeight="Medium" />
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding HintText}" Style="{StaticResource HintText}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCard}">
-                            <StackPanel>
-                                <TextBlock Text="DIAGNOSTICS" Style="{StaticResource SectionHeader}" />
-                                <Button Content="Open logs folder"
-                                        Command="{Binding OpenLogsFolderCommand}"
-                                        Width="150" Height="30" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding LogsFolderPath}" Style="{StaticResource HintText}" />
-                            </StackPanel>
-                        </Border>
-
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-        </TabControl>
-
-        <Grid Grid.Row="2" Margin="0,14,0,0">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="● Unsaved changes" Foreground="#E67E22" VerticalAlignment="Center"
-                           Visibility="{Binding HasChanges, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="Cancel" Command="{Binding CancelCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                            Width="100" Height="32" Margin="0,0,8,0" />
-                    <Button Content="Save" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                            IsEnabled="{Binding HasChanges}"
-                            Width="100" Height="32" Background="#2ECC71" FontWeight="Bold" />
-                </StackPanel>
-            </Grid>
-
-            <Border Background="#2C2C2E" BorderBrush="#48484A" BorderThickness="1" CornerRadius="6" Padding="12,8"
-                    Visibility="{Binding IsConfirmBarVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border Grid.Row="1" Background="#232326" BorderBrush="#2C2C30" BorderThickness="1"
+                    CornerRadius="7" Padding="10,4" Margin="12,0,12,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="You have unsaved changes." Foreground="White" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button Content="Keep editing" Command="{Binding KeepEditingCommand}"
-                                Height="30" Margin="0,0,8,0" Padding="10,0" />
-                        <Button Content="Discard" Command="{Binding DiscardCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                Height="30" Margin="0,0,8,0" Padding="10,0" Background="#C0392B" />
-                        <Button Content="Save" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                Height="30" Padding="10,0" Background="#2ECC71" FontWeight="Bold" />
+                    <Path Grid.Column="0" Fill="Transparent" Stroke="#77777D" StrokeThickness="1.6"
+                          StrokeLineJoin="Round" Width="14" Height="14" Stretch="None"
+                          Data="M6.5,1.5A5,5 0 1 1 6.5,11.5A5,5 0 1 1 6.5,1.5Z M10.5,10.5L14.5,14.5"
+                          VerticalAlignment="Center" />
+                    <Grid Grid.Column="1" Margin="8,0,0,0">
+                        <TextBox x:Name="SearchBox"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 Background="Transparent" BorderThickness="0" Padding="0"
+                                 Foreground="White" CaretBrush="White" FontSize="12.5"
+                                 VerticalContentAlignment="Center" />
+                        <TextBlock Text="Find a setting" Foreground="#77777D" FontSize="12.5"
+                                   VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <ListBox Grid.Row="2" x:Name="IndexList"
+                     ItemsSource="{Binding SectionsView}"
+                     SelectedItem="{Binding SelectedSection}"
+                     SelectionChanged="OnIndexSelectionChanged"
+                     ItemContainerStyle="{StaticResource IndexItem}"
+                     Background="Transparent" BorderThickness="0" Padding="0" Margin="10,0,10,12"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="15" Height="15" VerticalAlignment="Center">
+                                <Path Data="{Binding Icon}" Fill="Transparent"
+                                      Stroke="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                      StrokeThickness="1.6" StrokeLineJoin="Round"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="24" Height="24" Stretch="None" />
+                            </Viewbox>
+                            <TextBlock Text="{Binding Title}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <!-- ===== Right: the sheet + the footer ===== -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer Grid.Row="0" x:Name="SheetScroll" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          ScrollChanged="OnSheetScrollChanged" Padding="34,22,34,26">
+                <Grid>
+                    <StackPanel x:Name="SectionsHost">
+
+                        <!-- ===== appearance (Widget -> APPEARANCE) ===== -->
+                        <StackPanel Tag="appearance" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="APPEARANCE" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="opacity &amp; spacing of the floating widget"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Widget opacity" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Dim the whole widget. Off means fully opaque."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <controls:SliderField Value="{Binding Config.WidgetOpacity}"
+                                                              Minimum="0.1" Maximum="1" StringFormat="{}{0:P0}" Width="270"
+                                                              IsEnabled="{Binding Config.OpacityEnabled}" />
+                                        <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                      IsChecked="{Binding Config.OpacityEnabled}"
+                                                      ToolTip="Enable widget opacity" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Background opacity" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="How solid the widget's background panel is."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <controls:SliderField Value="{Binding Config.BackgroundOpacity}"
+                                                              Minimum="0" Maximum="1" StringFormat="{}{0:P0}" Width="270" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Widget padding" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Space between the widget's edge and its content."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <controls:SliderField Value="{Binding Config.WidgetPadding}"
+                                                              Minimum="2" Maximum="20" StringFormat="{}{0:0}px" Width="270" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== text (Widget -> TEXT) ===== -->
+                        <StackPanel Tag="text" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="TEXT" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="font &amp; numbers on the widget"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Font" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Ubuntu and Ubuntu Mono are bundled with AiMeter."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ComboBox ItemsSource="{Binding Source={StaticResource FontChoicesView}}"
+                                                  SelectedItem="{Binding SelectedFont}"
+                                                  TextSearch.TextPath="DisplayName"
+                                                  IsTextSearchEnabled="True"
+                                                  VirtualizingPanel.IsVirtualizing="True"
+                                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                                  VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                                                  Width="240" VerticalAlignment="Center">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding DisplayName}" FontFamily="{Binding Family}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                            <ComboBox.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <VirtualizingStackPanel />
+                                                </ItemsPanelTemplate>
+                                            </ComboBox.ItemsPanel>
+                                            <ComboBox.GroupStyle>
+                                                <GroupStyle>
+                                                    <GroupStyle.HeaderTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding Name}" Style="{StaticResource SectionHeader}"
+                                                                       Margin="0,8,0,4" />
+                                                        </DataTemplate>
+                                                    </GroupStyle.HeaderTemplate>
+                                                </GroupStyle>
+                                            </ComboBox.GroupStyle>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Font size" Style="{StaticResource RowLabel}"
+                                               Margin="0,0,16,0" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <controls:SliderField Value="{Binding Config.WidgetFontSize}"
+                                                              Minimum="8" Maximum="18" StringFormat="{}{0:0}px" Width="270" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Show numeric values (% and reset time)"
+                                                   Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="When off, the widget shows just the label and colored bar; numbers stay on hover."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                      IsChecked="{Binding Config.ShowNumericValues}"
+                                                      ToolTip="Show numeric values" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== layout (Widget -> LAYOUT) ===== -->
+                        <StackPanel Tag="layout" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="LAYOUT" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="where the widget lives"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <!-- The 24H2 deskband note is a conditional row below, not a
+                                             static hint here, so it never shows twice. -->
+                                        <TextBlock Grid.Column="0" Text="Layout mode"
+                                                   Style="{StaticResource RowLabel}" Margin="0,0,16,0" />
+                                        <Border Grid.Column="1" Style="{StaticResource SegmentedGroup}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Content="Compact (bars)" Style="{StaticResource SegmentedRadioButton}"
+                                                             IsChecked="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Compact}}" />
+                                                <RadioButton Content="Taskbar (docked)" Style="{StaticResource SegmentedRadioButton}"
+                                                             IsChecked="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Taskbar}}" />
+                                                <RadioButton Content="Deskband" Style="{StaticResource SegmentedRadioButton}"
+                                                             IsEnabled="{Binding IsDeskbandAvailable}"
+                                                             IsChecked="{Binding Config.WidgetLayoutMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Deskband}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Text="Deskband mode requires Windows 11 24H2 (build 26100) or later."
+                                               Style="{StaticResource RowHint}"
+                                               Visibility="{Binding IsDeskbandSupported, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                                    <TextBlock Text="Deskband couldn't attach to the taskbar. AiMeter will try again on the next start."
+                                               Style="{StaticResource RowHint}"
+                                               Visibility="{Binding IsDeskbandLatched, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Bar orientation" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Auto follows the taskbar; forcing an axis in Taskbar mode can clip."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource SegmentedGroup}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Content="Horizontal" Style="{StaticResource SegmentedRadioButton}"
+                                                         IsChecked="{Binding Config.BarOrientation, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarOrientation.Horizontal}}" />
+                                            <RadioButton Content="Vertical" Style="{StaticResource SegmentedRadioButton}"
+                                                         IsChecked="{Binding Config.BarOrientation, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarOrientation.Vertical}}" />
+                                            <RadioButton Content="Auto" Style="{StaticResource SegmentedRadioButton}"
+                                                         IsChecked="{Binding Config.BarOrientation, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarOrientation.Auto}}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Show the widget" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Off = tray-only mode: left-click the tray icon to see usage."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                      IsChecked="{Binding Config.WidgetVisible}"
+                                                      ToolTip="Show the widget" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== compact (Compact tab) ===== -->
+                        <StackPanel Tag="compact" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="COMPACT BARS" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="tuning for the Compact (bars) layout"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Bars per column" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Once a column reaches this many bars, the rest wrap into a new column."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <controls:SliderField Value="{Binding Config.BarsPerColumn}"
+                                                              Minimum="1" Maximum="20" IsSnapToTickEnabled="True"
+                                                              TickFrequency="1" StringFormat="{}{0}" Width="270" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Column gap" Style="{StaticResource RowLabel}"
+                                               Margin="0,0,16,0" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <controls:SliderField Value="{Binding Config.CompactColumnGap}"
+                                                              Minimum="0" Maximum="40" StringFormat="{}{0:0}px" Width="270" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Bar width" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="The bar track's length: width for horizontal bars, height for vertical bars."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <controls:SliderField Value="{Binding Config.BarWidth}"
+                                                              Minimum="60" Maximum="300" StringFormat="{}{0:0}px" Width="270" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Cell gap" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Gap between a row's label, bar, percentage and reset text."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <controls:SliderField Value="{Binding Config.CompactCellGap}"
+                                                              Minimum="0" Maximum="24" StringFormat="{}{0:0}px" Width="270" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== metrics (Metrics tab) ===== -->
+                        <StackPanel Tag="metrics" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="METRICS SHOWN" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="visibility, custom label &amp; color per metric"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <StackPanel Margin="10,10,10,0">
+                                <TextBlock Text="Tick to show a metric; optionally give it a custom label (Compact mode) and bar color."
+                                           Style="{StaticResource RowHint}" Margin="0,0,0,8" />
+                                <controls:MetricOptionsEditor ItemsSource="{Binding MetricOptions}"
+                                                              ColorPresets="{Binding ColorPresets}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- ===== behavior (General -> GENERAL) ===== -->
+                        <StackPanel Tag="behavior" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="BEHAVIOR" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="startup &amp; fullscreen"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Launch at Windows startup"
+                                                   Style="{StaticResource RowLabel}" Margin="0,0,16,0" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                          IsChecked="{Binding LaunchOnStartup}"
+                                                          ToolTip="Launch at Windows startup" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Margin="0,8,0,0"
+                                                Visibility="{Binding IsStartupOtherCopy, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding StartupWarningText}" TextWrapping="Wrap"
+                                                   Foreground="#E67E22" Margin="0,0,0,6" />
+                                        <Button Content="Use this copy" Command="{Binding UseThisCopyCommand}"
+                                                HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Show over fullscreen apps" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Keeps the widget on top of borderless-fullscreen games. True exclusive fullscreen can't be overlaid by any window."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                      IsChecked="{Binding Config.ShowOverFullscreen}"
+                                                      ToolTip="Show over fullscreen apps" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Run setup again" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Reopens the first-launch wizard with your current choices."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Run setup again"
+                                                Command="{Binding RunSetupAgainCommand}"
+                                                CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Width="150" Height="30" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== colors (General -> COLORS) ===== -->
+                        <StackPanel Tag="colors" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="COLORS" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="how uncustomized bars are colored"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Bar color mode" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Per-metric custom colors (Metrics shown) still override the selected mode."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource SegmentedGroup}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Content="Threshold" Style="{StaticResource SegmentedRadioButton}"
+                                                         IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Threshold}}" />
+                                            <RadioButton Content="Progressive" Style="{StaticResource SegmentedRadioButton}"
+                                                         IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Progressive}}" />
+                                            <RadioButton Content="Pace" Style="{StaticResource SegmentedRadioButton}"
+                                                         IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Pace}}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== alerts (General -> ALERTS) ===== -->
+                        <StackPanel Tag="alerts" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="ALERTS" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="toast notifications"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Enable notifications" Style="{StaticResource RowLabel}"
+                                               Margin="0,0,16,0" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                      IsChecked="{Binding Config.NotificationsEnabled}"
+                                                      ToolTip="Enable notifications" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <StackPanel IsEnabled="{Binding Config.NotificationsEnabled}">
+                                <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Notify when quota is low"
+                                                   Style="{StaticResource RowLabel}" Margin="0,0,16,0"
+                                                   VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                          IsChecked="{Binding Config.NotifyOnLowQuota}"
+                                                          ToolTip="Notify when quota is low" />
+                                            <controls:SliderField Value="{Binding Config.LowQuotaThreshold}"
+                                                                  Minimum="5" Maximum="50" StringFormat="{}{0:0}%"
+                                                                  Width="190" Margin="12,0,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Notify when quota is exhausted"
+                                                   Style="{StaticResource RowLabel}" Margin="0,0,16,0" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                          IsChecked="{Binding Config.NotifyOnExhausted}"
+                                                          ToolTip="Notify when quota is exhausted" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Notify when quota resets"
+                                                   Style="{StaticResource RowLabel}" Margin="0,0,16,0" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                          IsChecked="{Binding Config.NotifyOnReset}"
+                                                          ToolTip="Notify when quota resets" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- ===== updates (General -> UPDATES) ===== -->
+                        <StackPanel Tag="updates" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="UPDATES" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="version &amp; update checks"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Current version" Foreground="#9A9AA0" FontSize="12.5"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Updates.CurrentVersionText}" Foreground="White"
+                                               FontSize="12.5" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Last checked" Foreground="#9A9AA0" FontSize="12.5"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Updates.LastCheckedText}" Foreground="White"
+                                               FontSize="12.5" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Status" Foreground="#9A9AA0" FontSize="12.5"
+                                               VerticalAlignment="Center" Margin="0,0,16,0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Updates.StatusText}" Foreground="White"
+                                               FontSize="12.5" TextWrapping="Wrap" MaxWidth="380" TextAlignment="Right" />
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Check for updates automatically" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Checked daily in the background. Downloads still require your approval."
+                                                   Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ToggleButton Style="{StaticResource SwitchToggle}"
+                                                      IsChecked="{Binding Config.CheckForUpdatesAutomatically}"
+                                                      ToolTip="Check for updates automatically" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Check now" Style="{StaticResource RowLabel}"
+                                                   Margin="0,0,16,0" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="Check now" Command="{Binding Updates.CheckNowCommand}"
+                                                    IsEnabled="{Binding Updates.CanCheckNow}"
+                                                    Width="110" Height="30" Margin="0,0,8,0" />
+                                            <Button Content="Open update" Command="{Binding ShowUpdateWindowCommand}"
+                                                    Width="130" Height="30" Background="#2ECC71" FontWeight="Bold"
+                                                    Visibility="{Binding Updates.HasAvailableUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Updates.InstallUnavailableReason}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource RowHint}">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Updates.InstallUnavailableReason}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ===== accounts (General -> ACCOUNTS) ===== -->
+                        <StackPanel Tag="accounts" Margin="0,0,0,22">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="ACCOUNTS" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="sign-in changes take effect immediately"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <ItemsControl ItemsSource="{Binding Accounts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Button Grid.Column="0" Content="{Binding ButtonText}"
+                                                            Command="{Binding ActionCommand}"
+                                                            Width="150" Height="30" HorizontalAlignment="Left" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding StatusText}"
+                                                               Foreground="{Binding StatusColor}" FontWeight="Medium"
+                                                               VerticalAlignment="Center" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding HintText}" Style="{StaticResource RowHint}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- ===== diagnostics (General -> DIAGNOSTICS) ===== -->
+                        <StackPanel Tag="diagnostics" Margin="0,0,0,8">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="DIAGNOSTICS" Style="{StaticResource SheetSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="logs"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Open logs folder" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="{Binding LogsFolderPath}" Style="{StaticResource RowHint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Open logs folder" Command="{Binding OpenLogsFolderCommand}"
+                                                Width="150" Height="30" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
                     </StackPanel>
+
+                    <StackPanel x:Name="NoMatchesPanel" Visibility="Collapsed" HorizontalAlignment="Center"
+                                Margin="0,56,0,0">
+                        <TextBlock Text="No settings match your search" Foreground="White" FontSize="13"
+                                   FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="Try a different word, or clear the search box."
+                                   Style="{StaticResource RowHint}" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <Border Grid.Row="1" BorderBrush="#2C2C30" BorderThickness="0,1,0,0">
+                <Grid Margin="34,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Unsaved changes — previewed live on the widget"
+                                   Foreground="#E67E22" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Visibility="{Binding HasChanges, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Cancel" Command="{Binding CancelCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Width="100" Height="32" Margin="0,0,8,0" />
+                            <Button Content="Save" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                    IsEnabled="{Binding HasChanges}"
+                                    Width="100" Height="32" Background="#2ECC71" FontWeight="Bold" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Background="#2C2C2E" BorderBrush="#48484A" BorderThickness="1" CornerRadius="6" Padding="12,8"
+                            Visibility="{Binding IsConfirmBarVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="You have unsaved changes." Foreground="White" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="Keep editing" Command="{Binding KeepEditingCommand}"
+                                        Height="30" Margin="0,0,8,0" Padding="10,0" />
+                                <Button Content="Discard" Command="{Binding DiscardCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                        Height="30" Margin="0,0,8,0" Padding="10,0" Background="#C0392B" />
+                                <Button Content="Save" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                        Height="30" Padding="10,0" Background="#2ECC71" FontWeight="Bold" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </Grid>
             </Border>
         </Grid>
