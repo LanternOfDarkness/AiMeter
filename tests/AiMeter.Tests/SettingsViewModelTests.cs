@@ -30,7 +30,9 @@ public sealed class SettingsViewModelTests : IDisposable
         new() { Name = "C", TotalQuota = 100, RemainingQuota = 50 },
     };
 
-    private static SettingsViewModel BuildVm(ISettingsManager settings, ProviderManager manager, FakeStartupManager? startup = null)
+    private static SettingsViewModel BuildVm(ISettingsManager settings, ProviderManager manager,
+        FakeStartupManager? startup = null, FakeUninstallService? uninstall = null,
+        Func<IReadOnlyList<string>, bool>? confirmUninstall = null, Action? shutdown = null)
     {
         startup ??= new FakeStartupManager();
         var updates = new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
@@ -39,7 +41,8 @@ public sealed class SettingsViewModelTests : IDisposable
             .With(typeof(IOpenCodeSession), new FakeOpenCodeSession())
             .With(typeof(IMistralSession), new FakeMistralSession());
         return new SettingsViewModel(settings, manager, new FakeFontCatalog(), startup, services, updates,
-            new DeskbandAvailability(settings));
+            new DeskbandAvailability(settings), uninstallService: uninstall,
+            confirmUninstall: confirmUninstall, shutdown: shutdown);
     }
 
     [Fact]
@@ -111,5 +114,101 @@ public sealed class SettingsViewModelTests : IDisposable
         settings.Current.WidgetOpacity.Should().Be(original);
         settings.IsEditing.Should().BeFalse();
         vm.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Uninstall_runs_the_service_and_shuts_down_after_confirmation()
+    {
+        var settings = new SettingsManager(_path);
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var uninstall = new FakeUninstallService
+        {
+            Plan = new UninstallPlan(UninstallMechanism.Installer,
+                new[] { @"C:\Program Files\AiMeter\unins000.exe" }, @"C:\Program Files\AiMeter\AiMeter.exe",
+                false, @"%AppData%\AiMeter"),
+        };
+        IReadOnlyList<string>? shownLines = null;
+        var shutdowns = 0;
+        var vm = BuildVm(settings, manager, uninstall: uninstall,
+            confirmUninstall: lines =>
+            {
+                shownLines = lines;
+                return true;
+            },
+            shutdown: () => shutdowns++);
+
+        vm.UninstallCommand.Execute(null);
+
+        shownLines.Should().NotBeNull();
+        shownLines!.Should().Contain(l => l.Contains("Add/Remove-Programs entry"),
+            "an installer run removes the ARP entry");
+        uninstall.UninstallCallCount.Should().Be(1);
+        shutdowns.Should().Be(1);
+        vm.UninstallStatus.Should().BeNull();
+        vm.HasUninstallStatus.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Cancelling_the_uninstall_confirm_changes_nothing()
+    {
+        var settings = new SettingsManager(_path);
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var uninstall = new FakeUninstallService();
+        IReadOnlyList<string>? shownLines = null;
+        var shutdowns = 0;
+        var vm = BuildVm(settings, manager, uninstall: uninstall,
+            confirmUninstall: lines =>
+            {
+                shownLines = lines;
+                return false;
+            },
+            shutdown: () => shutdowns++);
+
+        vm.UninstallCommand.Execute(null);
+
+        shownLines.Should().NotBeNull();
+        shownLines!.Should().NotContain(l => l.Contains("Add/Remove-Programs") || l.Contains("shortcut", StringComparison.OrdinalIgnoreCase),
+            "a portable copy has no shortcuts or ARP entry to remove");
+        uninstall.UninstallCallCount.Should().Be(0);
+        shutdowns.Should().Be(0);
+        vm.UninstallStatus.Should().BeNull();
+        vm.HasUninstallStatus.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_failed_uninstall_shows_the_error_and_does_not_shut_down()
+    {
+        var settings = new SettingsManager(_path);
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var uninstall = new FakeUninstallService
+        {
+            Result = new UninstallResult(false, "Could not write the cleanup script."),
+        };
+        var shutdowns = 0;
+        var vm = BuildVm(settings, manager, uninstall: uninstall,
+            confirmUninstall: _ => true,
+            shutdown: () => shutdowns++);
+
+        vm.UninstallCommand.Execute(null);
+
+        uninstall.UninstallCallCount.Should().Be(1);
+        shutdowns.Should().Be(0);
+        vm.UninstallStatus.Should().Be("Could not write the cleanup script.");
+        vm.HasUninstallStatus.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Uninstall_without_a_service_reports_unavailable_and_does_not_shut_down()
+    {
+        var settings = new SettingsManager(_path);
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var shutdowns = 0;
+        var vm = BuildVm(settings, manager, confirmUninstall: _ => true, shutdown: () => shutdowns++);
+
+        vm.UninstallCommand.Execute(null);
+
+        shutdowns.Should().Be(0);
+        vm.UninstallStatus.Should().Be("Uninstall is not available in this build.");
+        vm.HasUninstallStatus.Should().BeTrue();
     }
 }

@@ -924,6 +924,45 @@
                             </Border>
                         </StackPanel>
 
+                        <!-- ===== danger (General -> UNINSTALL) ===== -->
+                        <StackPanel Tag="danger" Margin="0,0,0,8">
+                            <Grid Margin="0,0,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="UNINSTALL" Style="{StaticResource DangerSectionTitle}"
+                                           Margin="0,0,10,9" />
+                                <TextBlock Grid.Column="1" Text="removes everything AiMeter left on this machine"
+                                           Style="{StaticResource SheetSectionHint}" Margin="0,0,0,9"
+                                           VerticalAlignment="Bottom" />
+                            </Grid>
+                            <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
+
+                            <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="Uninstall AiMeter" Style="{StaticResource RowLabel}" />
+                                        <TextBlock Text="Removes logins, logs, settings and the program itself. This cannot be undone."
+                                                   Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Uninstall AiMeter"
+                                            Style="{StaticResource DangerButton}"
+                                            VerticalAlignment="Center"
+                                            Command="{Binding UninstallCommand}"
+                                            CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" />
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Text="{Binding UninstallStatus}" Style="{StaticResource DangerStatusHint}"
+                                       Visibility="{Binding HasUninstallStatus, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                       Margin="0,6,0,0" />
+                        </StackPanel>
+
                     </StackPanel>
 
                     <StackPanel x:Name="NoMatchesPanel" Visibility="Collapsed" HorizontalAlignment="Center"

@@ -30,6 +30,12 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IDeskbandAvailability _deskbandAvailability;
     private readonly OnboardingService? _onboardingService;
     private readonly ILogger<SettingsViewModel>? _logger;
+    private readonly IUninstallService? _uninstallService;
+    private readonly Func<IReadOnlyList<string>, bool> _confirmUninstall;
+    private readonly Action _shutdown;
+
+    // Owner captured by UninstallCommand so the confirm dialog is modal to the clicked window.
+    private Window? _uninstallOwner;
 
     private bool _launchDraft;
     private bool _launchDraftTouched;
@@ -150,7 +156,7 @@ public partial class SettingsViewModel : ObservableObject
     /// </summary>
     public sealed record SectionInfo(string Id, string Title, string Hint, string Icon, string SearchText);
 
-    /// <summary>The eleven settings sections, in index order.</summary>
+    /// <summary>The twelve settings sections, in index order.</summary>
     public IReadOnlyList<SectionInfo> Sections { get; }
 
     /// <summary>The index list's view: <see cref="Sections"/> filtered by <see cref="SearchText"/>.</summary>
@@ -170,6 +176,18 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _searchText = "";
 
+    /// <summary>
+    /// Pre-exit uninstall failure, shown under the danger row. Null until a failure is reported;
+    /// the hint stays collapsed until then.
+    /// </summary>
+    [ObservableProperty]
+    private string? _uninstallStatus;
+
+    /// <summary>Whether the danger row shows a status hint.</summary>
+    public bool HasUninstallStatus => !string.IsNullOrEmpty(UninstallStatus);
+
+    partial void OnUninstallStatusChanged(string? value) => OnPropertyChanged(nameof(HasUninstallStatus));
+
     private bool LaunchDraftDiffersFromRegistry =>
         _launchDraft != (_startupManager.Registration != StartupRegistration.NotRegistered);
 
@@ -180,7 +198,10 @@ public partial class SettingsViewModel : ObservableObject
         IFontCatalog fontCatalog,
         IStartupManager startupManager,
         IServiceProvider serviceProvider, UpdateViewModel updates, IDeskbandAvailability deskbandAvailability,
-        OnboardingService? onboardingService = null, ILogger<SettingsViewModel>? logger = null)
+        OnboardingService? onboardingService = null, ILogger<SettingsViewModel>? logger = null,
+        IUninstallService? uninstallService = null,
+        Func<IReadOnlyList<string>, bool>? confirmUninstall = null,
+        Action? shutdown = null)
     {
         _settingsManager = settingsManager;
         _providerManager = providerManager;
@@ -190,6 +211,9 @@ public partial class SettingsViewModel : ObservableObject
         _deskbandAvailability = deskbandAvailability;
         _onboardingService = onboardingService;
         _logger = logger;
+        _uninstallService = uninstallService;
+        _confirmUninstall = confirmUninstall ?? ShowUninstallDialog;
+        _shutdown = shutdown ?? (() => Application.Current?.Shutdown());
         Updates = updates;
         _launchDraft = IsStartupRegistered;
 
@@ -265,7 +289,7 @@ public partial class SettingsViewModel : ObservableObject
             || section.SearchText.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The eleven sections in index order, each with the text it shows: search matches a
+    /// The twelve sections in index order, each with the text it shows: search matches a
     /// section's whole text, not just its title, so "quota" finds Alerts and the Colors
     /// section's rendered mode descriptions. Each <see cref="SectionInfo.SearchText"/> is
     /// the sheet's visible text verbatim — title, hint, then row labels, hints and option
@@ -335,6 +359,10 @@ public partial class SettingsViewModel : ObservableObject
         new("diagnostics", "Diagnostics", "logs",
             "M3,12H7L9.5,6L14,18L16.5,12H21",
             "Diagnostics logs Open logs folder %AppData%\\AiMeter\\logs"),
+        new("danger", "Uninstall", "removes logins, logs and the program",
+            "M5,7H19 M9.5,7V4.5H14.5V7 M7,7L8,20H16L17,7 M10.5,10.5V16.5 M13.5,10.5V16.5",
+            "Uninstall removes logins, logs and the program Uninstall AiMeter "
+            + "Removes logins, logs, settings and the program itself. This cannot be undone."),
     };
 
     private void KnownMetricNames_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -591,6 +619,94 @@ public partial class SettingsViewModel : ObservableObject
         window?.Hide();
         _onboardingService?.Show();
     }
+
+    /// <summary>
+    /// Confirms and starts the uninstall. The confirmation dialog is the only gate; on success
+    /// the app shuts down immediately (the cleanup batch waits for this process to exit).
+    /// </summary>
+    [RelayCommand]
+    private void Uninstall(Window? window)
+    {
+        UninstallStatus = null;
+
+        if (_uninstallService is null)
+        {
+            UninstallStatus = "Uninstall is not available in this build.";
+            return;
+        }
+
+        UninstallPlan plan;
+        try
+        {
+            plan = _uninstallService.BuildPlan();
+        }
+        catch (Exception ex)
+        {
+            // The probe reads HKCU, which can fail (security policy, corrupt value); a throw
+            // here must not escape the command.
+            _logger?.LogWarning(ex, "Failed to build the uninstall plan");
+            UninstallStatus = "Uninstall could not check what is installed.";
+            return;
+        }
+
+        _uninstallOwner = window;
+        if (!_confirmUninstall(BuildRemovalLines(plan))) return;
+
+        var result = _uninstallService.Uninstall();
+        if (!result.Succeeded)
+        {
+            UninstallStatus = result.ErrorMessage ?? "Uninstall could not start.";
+            return;
+        }
+
+        _shutdown();
+    }
+
+    /// <summary>
+    /// The confirm dialog's list: only rows that apply to this plan, in the order the dialog
+    /// shows them, so it never claims something the uninstall will not remove.
+    /// </summary>
+    private static IReadOnlyList<string> BuildRemovalLines(UninstallPlan plan)
+    {
+        var lines = new List<string>
+        {
+            $"Settings, cache and update state ({plan.AppDataDirectory})",
+            "Sign-ins for Claude and OpenCode, and the saved Mistral API key",
+            @"Logs (%AppData%\AiMeter\logs)",
+            "The autostart entry, if AiMeter starts with Windows",
+        };
+
+        if (plan.Mechanism == UninstallMechanism.Installer)
+        {
+            lines.Add("The program, its Start-Menu and desktop shortcuts, and its Add/Remove-Programs entry");
+        }
+        else
+        {
+            lines.Add($"The program file ({plan.ExePath})");
+            if (plan.HasStaleInstaller)
+            {
+                lines.Add("Leftover shortcuts, Add/Remove-Programs entry and program files from an earlier install");
+            }
+        }
+
+        return lines;
+    }
+
+    /// <summary>Live default: modal confirm dialog owned by the window that issued the command.</summary>
+    private bool ShowUninstallDialog(IReadOnlyList<string> removals)
+    {
+        var dialog = new UninstallConfirmWindow(removals);
+        var owner = _uninstallOwner ?? VisibleSettingsWindow();
+        if (owner is not null)
+        {
+            dialog.Owner = owner;
+        }
+
+        return dialog.ShowDialog() == true && dialog.Confirmed;
+    }
+
+    private static Window? VisibleSettingsWindow() =>
+        Application.Current?.Windows.OfType<SettingsWindow>().FirstOrDefault(w => w.IsVisible);
 
     [RelayCommand]
     private void RequestClose()

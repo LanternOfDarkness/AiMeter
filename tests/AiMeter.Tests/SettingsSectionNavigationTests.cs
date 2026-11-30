@@ -29,15 +29,25 @@ public sealed class SettingsSectionNavigationTests
         vm.SectionsView.Cast<SettingsViewModel.SectionInfo>().Select(s => s.Id).ToList();
 
     [Fact]
-    public void Sections_are_the_eleven_plan_sections_in_index_order()
+    public void Sections_are_the_twelve_plan_sections_in_index_order()
     {
         var vm = BuildVm();
 
         vm.Sections.Select(s => s.Id).Should().Equal(
             "appearance", "text", "layout", "compact", "metrics", "behavior",
-            "colors", "alerts", "updates", "accounts", "diagnostics");
+            "colors", "alerts", "updates", "accounts", "diagnostics", "danger");
         vm.Sections.Select(s => s.Title).Should().OnlyHaveUniqueItems();
         vm.SelectedSection.Should().BeSameAs(vm.Sections[0]);
+    }
+
+    [Fact]
+    public void Searching_uninstall_matches_only_the_danger_section()
+    {
+        var vm = BuildVm();
+
+        vm.SearchText = "uninstall";
+
+        VisibleIds(vm).Should().Equal("danger");
     }
 
     [Fact]
