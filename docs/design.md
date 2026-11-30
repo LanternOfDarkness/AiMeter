@@ -185,6 +185,33 @@ part of the preview too, so the widget updates per keystroke. Launch at Windows 
 a draft until Save; account sign-in stays immediate because it is an action, not a
 preference.
 
+## First launch wizard
+
+A first run is detected by a missing `settings.json`: `SettingsManager` sets
+`AppConfig.OnboardingCompleted` to false, while an existing file from an older version
+deserializes to true and never triggers the wizard. `App.OnStartup` starts the providers
+and tray icon, then either shows the wizard or initialises `WidgetHostManager` as usual.
+
+The wizard (`OnboardingWindow`, created on demand by `OnboardingService`) has four steps:
+
+1. **Start** — a short description of the app.
+2. **Sign in** — one `AccountRowViewModel` per provider, produced by the same
+   `AccountRowFactory` used by Settings. **Next** enables once any provider is signed in;
+   **Skip for now** is always available.
+3. **Customize** — layout cards bound to `Config.WidgetLayoutMode`, colour-style options
+   bound to `Config.BarColorMode`, and a launch-at-startup draft. Choices write to `Config`
+   immediately and the now-visible real widget is the preview. This is where
+   `WidgetHostManager.Initialize()` runs when startup deferred it.
+4. **Rename bars** — the shared `MetricOptionsEditor` over metric rows built from
+   `MetricOption.FromConfig`, with write-through to `Config` and the latest value shown per
+   row. With no metrics yet it waits 20 seconds and then points to Settings → Metrics.
+
+The whole wizard owns one edit session. **Finish** — or closing the window (X) — commits
+that session, marks onboarding completed, applies the launch draft, ensures the widget host
+is initialised and saves. `App` then shows a tray tip. Back never reverts choices because
+the session spans the whole wizard. Settings → General → **Run setup again** opens the same
+wizard with the current values; if Settings has unsaved changes it asks first.
+
 ## Provider Architecture
 
 ``` csharp

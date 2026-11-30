@@ -180,6 +180,15 @@
                                 <CheckBox Content="Show over fullscreen apps" IsChecked="{Binding Config.ShowOverFullscreen}" />
                                 <TextBlock Text="Keeps the widget on top of borderless-fullscreen games. True exclusive-fullscreen apps can't be overlaid by any window."
                                            Style="{StaticResource HintText}" />
+
+                                <Button Content="Run setup again"
+                                        Command="{Binding RunSetupAgainCommand}"
+                                        CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
+                                        Width="150" Height="30" HorizontalAlignment="Left" Margin="0,14,0,0"
+                                        Background="#5B5B5B" Foreground="White" FontWeight="SemiBold"
+                                        BorderThickness="0" Cursor="Hand" />
+                                <TextBlock Text="Reopens the first-launch setup wizard with your current choices."
+                                           Style="{StaticResource HintText}" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
 

@@ -44,12 +44,24 @@ Release notes for every version are in [CHANGELOG.md](CHANGELOG.md).
 
 ### First run
 
-Open **Settings → General → Accounts** and log into Claude.ai and/or opencode.ai. For
-Mistral, paste an API key with the `see_org_inference_usage` permission. Each provider has
-its own row, and you only need the ones you use. Browser logins happen on the provider's own
-page inside an embedded browser; the session stays in that browser's profile on your PC and
-AiMeter stores only a "logged in" marker. The Mistral key is stored encrypted for your
-Windows user.
+The first launch opens a four-step setup wizard:
+
+1. **Start** — what AiMeter does, and the **Get started** button.
+2. **Sign in** — log into Claude and/or OpenCode, or add a Mistral API key. Only the
+   providers you use need a sign-in; **Skip for now** is available too.
+3. **Customize** — pick Compact, Taskbar or Deskband, choose a colour style, and decide
+   whether AiMeter launches with Windows. The real widget appears here and previews each
+   choice immediately.
+4. **Rename bars** — tick the metrics you want, rename them and give them colours. The
+   current remaining value is shown next to each bar while you rename it.
+
+**Finish** saves everything, hides the wizard and leaves AiMeter in the tray; a tray tip
+points to the icon. Closing the window does the same, keeping the choices made so far.
+
+Logins happen on the provider's own page inside an embedded browser; the session stays in
+that browser's profile on your PC and AiMeter stores only a "logged in" marker. The Mistral
+key is stored encrypted for your Windows user. You can reopen the wizard any time from
+**Settings → General → Run setup again**.
 
 ## What's new in v2.2.0
 

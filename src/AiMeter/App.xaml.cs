@@ -54,6 +54,7 @@ public partial class App : Application
                 services.AddSingleton<ITaskbarEdgeService, TaskbarEdgeService>();
                 services.AddSingleton<IDeskbandAvailability, DeskbandAvailability>();
                 services.AddSingleton<WidgetHostManager>();
+                services.AddSingleton<OnboardingService>();
 
                 // Register Providers
                 services.AddTransient<IProvider, ClaudeWebProvider>();
@@ -66,6 +67,7 @@ public partial class App : Application
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<UpdateViewModel>();
                 services.AddTransient<UpdateBalloonViewModel>();
+                services.AddTransient<OnboardingViewModel>();
 
                 // Register Views
                 services.AddSingleton<Views.WidgetWindow>();
@@ -74,6 +76,7 @@ public partial class App : Application
                 services.AddTransient<Views.AuthWindow>();
                 services.AddTransient<Views.OpenCodeAuthWindow>();
                 services.AddTransient<Views.MistralKeyWindow>();
+                services.AddTransient<Views.OnboardingWindow>();
             })
             .Build();
     }
@@ -104,10 +107,6 @@ public partial class App : Application
         var providerManager = _host.Services.GetRequiredService<IProviderManager>();
         await providerManager.StartAsync();
 
-        // Apply the persisted layout mode: shows the floating widget, or attaches the
-        // deskband host when the saved mode is Deskband.
-        _host.Services.GetRequiredService<WidgetHostManager>().Initialize();
-
         base.OnStartup(e);
 
         _notifyIcon = (TaskbarIcon)FindResource("TrayIcon");
@@ -131,6 +130,25 @@ public partial class App : Application
                 await Task.Delay(500);
                 try { _notifyIcon.ForceCreate(); } catch { }
             }
+        }
+
+        var settingsManager = _host.Services.GetRequiredService<ISettingsManager>();
+        var onboarding = _host.Services.GetRequiredService<OnboardingService>();
+        onboarding.Finished += (_, _) =>
+            _notifyIcon?.ShowNotification(
+                "AiMeter is in your tray", "Click the icon for details.", NotificationIcon.Info);
+
+        if (!settingsManager.Current.OnboardingCompleted)
+        {
+            // The widget is the preview on the Customize step, so the wizard initialises the
+            // host itself; showing the empty "log in required" widget during Start would not help.
+            onboarding.Show();
+        }
+        else
+        {
+            // Apply the persisted layout mode: shows the floating widget, or attaches the
+            // deskband host when the saved mode is Deskband.
+            _host.Services.GetRequiredService<WidgetHostManager>().Initialize();
         }
 
         var updateManager = _host.Services.GetRequiredService<IUpdateManager>();

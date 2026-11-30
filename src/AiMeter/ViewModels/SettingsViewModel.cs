@@ -26,11 +26,13 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IStartupManager _startupManager;
     private readonly IServiceProvider _serviceProvider;
     private readonly IDeskbandAvailability _deskbandAvailability;
+    private readonly OnboardingService? _onboardingService;
     private readonly ILogger<SettingsViewModel>? _logger;
 
     private bool _launchDraft;
     private bool _launchDraftTouched;
     private bool _suppressMetricWriteThrough;
+    private bool _setupAfterConfirm;
 
     public AppConfig Config => _settingsManager.Current;
 
@@ -115,13 +117,14 @@ public partial class SettingsViewModel : ObservableObject
     public SettingsViewModel(ISettingsManager settingsManager, IProviderManager providerManager,
         IStartupManager startupManager,
         IServiceProvider serviceProvider, UpdateViewModel updates, IDeskbandAvailability deskbandAvailability,
-        ILogger<SettingsViewModel>? logger = null)
+        OnboardingService? onboardingService = null, ILogger<SettingsViewModel>? logger = null)
     {
         _settingsManager = settingsManager;
         _providerManager = providerManager;
         _startupManager = startupManager;
         _serviceProvider = serviceProvider;
         _deskbandAvailability = deskbandAvailability;
+        _onboardingService = onboardingService;
         _logger = logger;
         Updates = updates;
         _launchDraft = IsStartupRegistered;
@@ -323,11 +326,17 @@ public partial class SettingsViewModel : ObservableObject
         RaiseHasChanges();
         // The settings window is a singleton: never Close() it (that disposes it), just hide.
         window?.Hide();
+
+        if (_setupAfterConfirm)
+        {
+            LaunchSetup(window);
+        }
     }
 
     [RelayCommand]
     private void Cancel(Window? window)
     {
+        _setupAfterConfirm = false;
         _settingsManager.CancelEdit();
         ResetLaunchDraft();
         ResyncMetricOptions();
@@ -337,10 +346,51 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Discard(Window? window) => Cancel(window);
+    private void Discard(Window? window)
+    {
+        var setupAfterDiscard = _setupAfterConfirm;
+        Cancel(window);
+        if (setupAfterDiscard)
+        {
+            LaunchSetup(window);
+        }
+    }
 
     [RelayCommand]
-    private void KeepEditing() => IsConfirmBarVisible = false;
+    private void KeepEditing()
+    {
+        _setupAfterConfirm = false;
+        IsConfirmBarVisible = false;
+    }
+
+    [RelayCommand]
+    private void RunSetupAgain(Window? window)
+    {
+        if (HasChanges)
+        {
+            _setupAfterConfirm = true;
+            IsConfirmBarVisible = true;
+            return;
+        }
+
+        Cancel(window);
+        LaunchSetup(window);
+    }
+
+    /// <summary>
+    /// Drops the Settings edit session (the wizard owns its own one) and opens the wizard.
+    /// </summary>
+    private void LaunchSetup(Window? window)
+    {
+        _setupAfterConfirm = false;
+        _settingsManager.CancelEdit();
+        ResetLaunchDraft();
+        ResyncMetricOptions();
+        IsConfirmBarVisible = false;
+        RaiseHasChanges();
+        window?.Hide();
+        _onboardingService?.Show();
+    }
 
     [RelayCommand]
     private void RequestClose()

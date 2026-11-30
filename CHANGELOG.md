@@ -4,6 +4,13 @@ All notable changes to AiMeter are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **First-launch setup wizard** — a four-step Start → Sign in → Customize → Rename bars flow
+  on the first run. It signs into Claude, OpenCode and Mistral, previews layout and colour
+  choices on the real widget, shows current values while bars are renamed, and saves
+  everything on Finish. Closing the window keeps the choices made so far. The wizard can be
+  reopened from **Settings → General → Run setup again**.
+
 ### Changed
 - **Settings preview and Save/Cancel** — every setting now previews on the widget live and is
   written only when **Save** is pressed. **Cancel**, or closing the window and discarding,
