@@ -15,14 +15,18 @@ Extra Usage limits), **OpenCode** (Go rolling, weekly and monthly usage) and **M
 
 ![Widget – Deskband layout](docs/deskband-mode.png)
 
+**Tray popup**: one left click on the tray icon shows every metric at once.
+
+![Tray usage popup](docs/tray-popup.png)
+
 ## Download
 
-**Latest release: v2.2.0**:
-[AiMeter.exe](https://github.com/LanternOfDarkness/AiMeter/releases/download/v2.2.0/AiMeter.exe)
-(30.1 MiB, win-x64)
+**Latest release: v2.3.0**:
+[AiMeter.exe](https://github.com/LanternOfDarkness/AiMeter/releases/download/v2.3.0/AiMeter.exe)
+(31.6 MiB, win-x64)
 
 ```
-SHA-256: b83bb8b87984d877bab4a9c429a57a40e982da409a17f966c57da6a6cc1890c7
+SHA-256: f8a6852fb1b36dff5767863245d006a2a9f071d7fa04b5bb3e5cd43792bc3e35
 ```
 
 It's a single portable `AiMeter.exe`: no installer, no zip. Put it in any folder you can
@@ -63,18 +67,32 @@ that browser's profile on your PC and AiMeter stores only a "logged in" marker. 
 key is stored encrypted for your Windows user. You can reopen the wizard any time from
 **Settings → Behavior → Run setup again**.
 
-## What's new in v2.2.0
+## What's new in v2.3.0
 
-- **Mistral support.** Included API usage and Vibe Code usage appear as two monthly bars
-  with spend/limit text and reset dates. Add a standard Mistral API key in Settings →
-  Accounts; it is validated on save and stored encrypted for your Windows user.
-- **Vertical taskbar support.** The Taskbar layout now follows a left, right or top
-  taskbar: one row per metric on a vertical taskbar, with the reset countdown moved to the
-  tooltip when space is tight. Docked positions are remembered per axis, and Deskband now
-  attaches on a vertical taskbar too; if the shell can't host it, the 10-second guard falls
-  back to Taskbar with a Settings hint.
-- **More reliable Deskband.** Attach failures and recreation races are handled, and the
-  Taskbar fallback is shown before the widget is reported ready.
+- **First-launch setup wizard.** A four-step Start → Sign in → Choose bars → Customize flow on
+  the first run: sign into Claude, OpenCode or Mistral (skip what you don't use), tick and rename
+  bars while their current values are shown, and preview the layout, colour style and opacity on
+  the real widget before finishing. Reopen it any time from Settings → Behavior →
+  **Run setup again**.
+- **Tray usage popup and tray-only mode.** A single left click on the tray icon opens a compact
+  popup with every selected metric — remaining values, reset times, stale markers, a refresh
+  button and a gear that opens Settings. The popup footer can hide the widget entirely, leaving
+  the popup as the only usage surface.
+- **Settings redesigned.** The tabs are gone: a searchable index of twelve sections on the left,
+  and one scrollable sheet of setting rows on the right, with live preview on the widget and an
+  explicit **Save/Cancel**.
+- **Widget fonts.** Settings → Text offers every installed font plus Ubuntu and Ubuntu Mono
+  bundled with AiMeter; labels stay aligned and numerals stay tabular in any font.
+- **Vertical bars.** On a taskbar docked to the left or right, Compact and Deskband render
+  narrow vertical columns, and a new **Bar orientation** setting (Auto / Horizontal / Vertical)
+  forces the fill axis in every layout.
+- **Uninstall in the app.** Settings → Uninstall removes the logins, the Mistral key, logs,
+  settings, cache and update state, the autostart entry, the shortcuts, the
+  Add/Remove-Programs entry and the program itself — after a confirmation, with the app exiting
+  first.
+- Also fixed: hidden WebView2 windows and the Deskband no longer appear as ghost entries in
+  Alt+Tab, closing Settings without saving no longer leaves preview values behind, and tray
+  tooltips no longer render as empty boxes.
 
 Full details: [CHANGELOG.md](CHANGELOG.md).
 

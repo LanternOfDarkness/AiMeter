@@ -2,7 +2,7 @@
 
 All notable changes to AiMeter are documented in this file.
 
-## [Unreleased]
+## [2.3.0] - 2026-11-30
 
 ### Added
 - **Widget font family** — Settings → Text now offers every installed font plus Ubuntu and
@@ -13,11 +13,12 @@ All notable changes to AiMeter are documented in this file.
   Compact and Deskband now render one narrow vertical-fill column per metric instead of a
   horizontal row. A new **Bar orientation** setting (Horizontal / Vertical / Auto, default
   Auto) forces the fill axis in every layout, including Taskbar mode.
-- **First-launch setup wizard** — a four-step Start → Sign in → Customize → Rename bars flow
-  on the first run. It signs into Claude, OpenCode and Mistral, previews layout and colour
-  choices on the real widget, shows current values while bars are renamed, and saves
-  everything on Finish. Closing the window keeps the choices made so far. The wizard can be
-  reopened from **Settings → Behavior → Run setup again**.
+- **First-launch setup wizard** — a four-step Start → Sign in → Choose bars → Customize flow
+  on the first run. It signs into Claude, OpenCode and Mistral, shows current values while
+  bars are selected and renamed, and previews the layout, colour style, widget and background
+  opacity on the real widget, saving everything on Finish. Closing the window keeps the
+  choices made so far. The wizard can be reopened from **Settings → Behavior → Run setup
+  again**.
 - **Tray usage popup** — a single left click on the tray icon opens a compact popup with
   every selected metric, remaining values and reset times, stale markers, a refresh button,
   a gear that opens Settings, and an update banner when a newer release is available.
@@ -61,6 +62,11 @@ All notable changes to AiMeter are documented in this file.
   low-contrast box) and paints default light chrome when a button sets no background
   (**Use this copy**). One shared dark button style now covers Settings, Onboarding and the
   Update window, with hover, pressed and disabled states that stay in the dark theme.
+- **Ghost entries in Alt+Tab** — the hidden WebView2 host windows behind the Claude and
+  OpenCode sign-in, and the Deskband window after the shell re-parents it into the taskbar,
+  still showed up in Alt+Tab as empty entries because `ShowInTaskbar = false` alone does not
+  exclude a window from the switcher. They are now tool windows (`WS_EX_TOOLWINDOW`), so
+  Alt+Tab lists only the real AiMeter windows.
 
 ## [2.2.0] - 2026-11-30
 

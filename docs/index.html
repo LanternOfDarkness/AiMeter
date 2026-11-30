@@ -152,7 +152,7 @@
   </div>
 
   <figure>
-    <div class="shot"><img src="deskband-mode.png" width="1082" height="72" alt="AiMeter Deskband layout: Claude Session 89%, Claude Weekly 67%, OpenCode Rolling, Weekly and Monthly bars with reset times, shown inside the Windows taskbar"></div>
+    <div class="shot"><img src="deskband-mode.png" width="832" height="50" alt="AiMeter Deskband layout: Claude Session, Claude Weekly, OpenCode, and Mistral bars with percentages and reset times, shown inside the Windows taskbar"></div>
     <figcaption>Deskband layout: the bars sit inside the Windows 11 taskbar.</figcaption>
   </figure>
 
@@ -175,7 +175,7 @@
         <p>The first launch walks you through signing into Claude and/or OpenCode (plus an
           optional Mistral API key), picking a layout and colour style, and renaming your
           bars. Skip sign-in if you prefer, and open it again any time from
-          <strong>Settings → General → Run setup again</strong>.</p>
+          <strong>Settings → Behavior → Run setup again</strong>.</p>
       </li>
     </ol>
   </section>
@@ -195,9 +195,14 @@
         <p>Thin vertical columns docked over the taskbar, with a countdown on each.</p>
       </figure>
       <figure>
-        <div class="shot"><img src="settings.png" alt="AiMeter settings window, General tab with colors, alerts and accounts"></div>
+        <div class="shot"><img src="settings.png" alt="AiMeter settings window: a searchable index of twelve sections on the left and a scrollable sheet of setting rows on the right"></div>
         <h3>Settings</h3>
         <p>Choose metrics, colors, alerts, opacity and accounts.</p>
+      </figure>
+      <figure>
+        <div class="shot"><img src="tray-popup.png" alt="AiMeter tray usage popup: every selected metric with remaining values and reset times, a refresh button and a Settings gear"></div>
+        <h3>Tray popup</h3>
+        <p>One left click on the tray icon shows every metric; the footer can hide the widget.</p>
       </figure>
     </div>
   </section>
@@ -217,12 +222,14 @@
   </section>
 
   <section id="news">
-    <h2>What's new in 2.2.0</h2>
+    <h2>What's new in 2.3.0</h2>
     <p class="sub">Released November 30, 2026. <a href="https://github.com/LanternOfDarkness/AiMeter/blob/master/CHANGELOG.md">Full changelog</a></p>
     <ul class="news">
-      <li><strong>Mistral support</strong>: Included API and Vibe Code monthly allowances, with spend, limit and reset dates.</li>
-      <li><strong>Vertical taskbar support</strong>: the Taskbar layout now follows a left, right or top taskbar.</li>
-      <li><strong>More reliable Deskband</strong>: attach failures fall back to Taskbar with a Settings hint instead of leaving a blank widget.</li>
+      <li><strong>First-launch setup wizard</strong>: sign in, pick and rename bars, and preview the layout — all before the first use.</li>
+      <li><strong>Tray usage popup</strong>: one click on the tray icon shows every metric, and a tray-only mode hides the widget entirely.</li>
+      <li><strong>Settings redesigned</strong>: a searchable master-detail sheet with live preview and explicit save.</li>
+      <li><strong>Widget fonts and vertical bars</strong>: any installed font (Ubuntu and Ubuntu Mono bundled), and vertical columns on a vertical taskbar.</li>
+      <li><strong>Uninstall in the app</strong>: Settings removes every trace of AiMeter after a confirmation.</li>
     </ul>
   </section>
 
@@ -263,7 +270,7 @@
       </details>
       <details>
         <summary>Something stopped updating. What now?</summary>
-        <p>Open Settings → General → Diagnostics → <strong>Open logs folder</strong> and attach
+        <p>Open Settings → Diagnostics → <strong>Open logs folder</strong> and attach
           today's log to a <a href="https://github.com/LanternOfDarkness/AiMeter/issues">GitHub
           issue</a>. Each line includes the app version.</p>
       </details>
