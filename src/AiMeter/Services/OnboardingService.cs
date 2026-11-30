@@ -1,4 +1,5 @@
 using System;
+using AiMeter.Interop;
 using AiMeter.Views;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -42,6 +43,11 @@ public sealed class OnboardingService
         };
 
         window.Show();
+
+        // The first-launch wizard is the app's whole UI on a fresh install, so it must not
+        // end up behind other windows when the process was started without foreground
+        // rights (autostart, scripted start).
+        ForegroundWindow.BringToForeground(window);
     }
 
     /// <summary>Activates the open wizard; false when it is not open.</summary>
