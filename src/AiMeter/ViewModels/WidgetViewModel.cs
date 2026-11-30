@@ -2,9 +2,11 @@ using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using AiMeter.Managers;
 using AiMeter.Models;
+using AiMeter.Services;
 using AiMeter.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,6 +17,7 @@ public partial class WidgetViewModel : ObservableObject
 {
     private readonly IProviderManager _providerManager;
     private readonly ISettingsManager _settingsManager;
+    private readonly IFontCatalog _fontCatalog;
     private readonly SettingsWindow _settingsWindow;
     private readonly IDeskbandAvailability _deskbandAvailability;
     private readonly DispatcherTimer _clockTimer;
@@ -35,12 +38,21 @@ public partial class WidgetViewModel : ObservableObject
 
     public bool ShowRealContent => HasFetchedOnce && (Metrics.Count > 0 || IsEmptyState);
 
+    private static readonly double ConsolasLineSpacing = new FontFamily("Consolas").LineSpacing;
+
+    /// <summary>The font the widget renders in, resolved from the configured key.</summary>
+    public FontFamily WidgetFont => _fontCatalog.Resolve(Config.WidgetFontFamily);
+
     /// <summary>
-    /// Fixed pixel height of a single Compact bar row, derived from the configured font size so
-    /// the multi-column wrap math is exact. The row template pins its root to this height (no
-    /// outer margin), so a column of N rows is exactly N × this tall.
+    /// Fixed pixel height of a single Compact bar row, derived from the configured font size
+    /// and the resolved face's line spacing so tall fonts don't clip and tight ones don't leave
+    /// gaps. The row template pins its root to this height (no outer margin), so a column of N
+    /// rows is exactly N × this tall. With Consolas the spacing ratio is exactly 1, keeping the
+    /// historical <c>ceil(size × 1.5) + 4</c> height at every size.
     /// </summary>
-    public double CompactRowHeight => Math.Ceiling(Config.WidgetFontSize * 1.5) + 4;
+    public double CompactRowHeight =>
+        Math.Ceiling(Config.WidgetFontSize * 1.5
+            * Math.Max(WidgetFont.LineSpacing / ConsolasLineSpacing, 0.9)) + 4;
 
     /// <summary>
     /// Height cap the Compact WrapPanel wraps at: once a column reaches BarsPerColumn rows it
@@ -75,10 +87,12 @@ public partial class WidgetViewModel : ObservableObject
     private DateTime _now = DateTime.Now;
 
     public WidgetViewModel(IProviderManager providerManager, ISettingsManager settingsManager,
-        SettingsWindow settingsWindow, IDeskbandAvailability deskbandAvailability)
+        IFontCatalog fontCatalog, SettingsWindow settingsWindow,
+        IDeskbandAvailability deskbandAvailability)
     {
         _providerManager = providerManager;
         _settingsManager = settingsManager;
+        _fontCatalog = fontCatalog;
         _settingsWindow = settingsWindow;
         _deskbandAvailability = deskbandAvailability;
         _effectiveLayoutMode = Config.WidgetLayoutMode;
@@ -114,10 +128,16 @@ public partial class WidgetViewModel : ObservableObject
                 OnPropertyChanged(nameof(ShowRealContent));
             }
 
-            // The Compact column layout is computed from these two settings; relay so the
+            // The Compact column layout is computed from these settings; relay so the
             // WrapPanel's row height / wrap cap re-bind when the user changes them in Settings.
-            if (e.PropertyName is nameof(AppConfig.WidgetFontSize) or nameof(AppConfig.BarsPerColumn))
+            if (e.PropertyName is nameof(AppConfig.WidgetFontSize) or nameof(AppConfig.BarsPerColumn)
+                or nameof(AppConfig.WidgetFontFamily))
             {
+                if (e.PropertyName == nameof(AppConfig.WidgetFontFamily))
+                {
+                    OnPropertyChanged(nameof(WidgetFont));
+                }
+
                 OnPropertyChanged(nameof(CompactRowHeight));
                 OnPropertyChanged(nameof(CompactColumnMaxHeight));
                 OnPropertyChanged(nameof(DeskbandColumnMaxHeight));

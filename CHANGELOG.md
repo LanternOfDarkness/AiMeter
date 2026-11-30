@@ -5,6 +5,10 @@ All notable changes to AiMeter are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Widget font family** — Settings → Text now offers every installed font plus Ubuntu and
+  Ubuntu Mono bundled with AiMeter, applied live across Compact, Taskbar and Deskband.
+  Consolas remains the default, tabular numerals keep values steady, and labels stay aligned
+  in any font.
 - **Vertical bars in Compact and Deskband** — on a taskbar docked to the left or right,
   Compact and Deskband now render one narrow vertical-fill column per metric instead of a
   horizontal row. A new **Bar orientation** setting (Horizontal / Vertical / Auto, default

@@ -26,7 +26,7 @@ public class SettingsViewModelCustomizationTests
             .With(typeof(IClaudeSession), new FakeClaudeSession())
             .With(typeof(IOpenCodeSession), new FakeOpenCodeSession())
             .With(typeof(IMistralSession), new FakeMistralSession());
-        return new(settings, manager, new FakeStartupManager(), services,
+        return new(settings, manager, new FakeFontCatalog(), new FakeStartupManager(), services,
             new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher()),
             new DeskbandAvailability(settings));
     }

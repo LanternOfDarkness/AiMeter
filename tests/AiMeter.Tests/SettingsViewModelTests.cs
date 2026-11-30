@@ -38,7 +38,7 @@ public sealed class SettingsViewModelTests : IDisposable
             .With(typeof(IClaudeSession), new FakeClaudeSession())
             .With(typeof(IOpenCodeSession), new FakeOpenCodeSession())
             .With(typeof(IMistralSession), new FakeMistralSession());
-        return new SettingsViewModel(settings, manager, startup, services, updates,
+        return new SettingsViewModel(settings, manager, new FakeFontCatalog(), startup, services, updates,
             new DeskbandAvailability(settings));
     }
 

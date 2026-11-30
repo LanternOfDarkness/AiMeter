@@ -97,8 +97,8 @@ sign-in is the exception: it takes effect immediately.
   plan it shows the prepaid balance left instead.
 - **Three layouts.**
   - **Compact**: a slim, draggable strip of bars with % left and a short reset label (`5h`,
-    `2d 3h`). Bars per column, bar width, gaps, font size, labels and colors are adjustable.
-    On a left or right taskbar the bars stand vertically.
+    `2d 3h`). Bars per column, bar width, gaps, font family, size, labels and colors are
+    adjustable. On a left or right taskbar the bars stand vertically.
   - **Taskbar**: thin vertical columns docked over the taskbar, each with a short code, the
     fill, % left and a countdown (`3.3h`, `5.2d`). Hover a column for details. A vertical
     taskbar switches to one horizontal row per metric.
@@ -108,6 +108,10 @@ sign-in is the exception: it takes effect immediately.
 - **Bar orientation**: **Auto** (default) follows the taskbar's dock, while **Horizontal** or
   **Vertical** forces the fill axis in every layout. In Taskbar mode the docked window keeps
   the taskbar's shape, so an orientation forced against it can clip.
+- **Aligned labels in any font**: labels line up in every layout, and tabular numerals keep
+  percentages and countdowns from shifting as they change. Consolas is the default; Ubuntu and
+  Ubuntu Mono are bundled with AiMeter, and any installed font can be picked in
+  Settings → Text.
 - **Bar colors**: fixed **Thresholds** (default), a smooth **Progressive** gradient, or
   **Pace** (quota left versus time to reset). Per-metric custom colors override all modes.
 - **Offline-safe**: last known values stay on screen, marked stale, and survive restarts.

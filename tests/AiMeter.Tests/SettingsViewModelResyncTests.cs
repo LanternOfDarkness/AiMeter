@@ -35,7 +35,7 @@ public class SettingsViewModelResyncTests
             .With(typeof(IOpenCodeSession), openCodeSession)
             .With(typeof(IMistralSession), mistralSession);
         updates ??= new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
-        return new SettingsViewModel(settings, manager, startup, sp, updates,
+        return new SettingsViewModel(settings, manager, new FakeFontCatalog(), startup, sp, updates,
             availability ?? new DeskbandAvailability(settings));
     }
 

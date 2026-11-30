@@ -22,6 +22,12 @@
             <converters:CountToVisibilityConverter x:Key="CountToVisibilityConverter" />
             <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+
+            <CollectionViewSource x:Key="FontChoicesView" Source="{Binding FontChoices}">
+                <CollectionViewSource.GroupDescriptions>
+                    <PropertyGroupDescription PropertyName="GroupName" />
+                </CollectionViewSource.GroupDescriptions>
+            </CollectionViewSource>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -69,6 +75,36 @@
                         <Border Style="{StaticResource SectionCard}">
                             <StackPanel>
                                 <TextBlock Text="TEXT" Style="{StaticResource SectionHeader}" />
+
+                                <TextBlock Text="Font" Foreground="White" Margin="0,0,0,6" />
+                                <ComboBox ItemsSource="{Binding Source={StaticResource FontChoicesView}}"
+                                          SelectedItem="{Binding SelectedFont}"
+                                          TextSearch.TextPath="DisplayName"
+                                          IsTextSearchEnabled="True"
+                                          Width="240" HorizontalAlignment="Left" Margin="0,0,0,4">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding DisplayName}" FontFamily="{Binding Family}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                    <ComboBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel />
+                                        </ItemsPanelTemplate>
+                                    </ComboBox.ItemsPanel>
+                                    <ComboBox.GroupStyle>
+                                        <GroupStyle>
+                                            <GroupStyle.HeaderTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource SectionHeader}"
+                                                               Margin="0,8,0,4" />
+                                                </DataTemplate>
+                                            </GroupStyle.HeaderTemplate>
+                                        </GroupStyle>
+                                    </ComboBox.GroupStyle>
+                                </ComboBox>
+                                <TextBlock Text="Ubuntu and Ubuntu Mono are included with AiMeter."
+                                           Style="{StaticResource HintText}" Margin="0,0,0,14" />
 
                                 <TextBlock Text="Font Size" Foreground="White" Margin="0,0,0,6" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12">

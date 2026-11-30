@@ -273,6 +273,9 @@ Configurable notifications for:
     additional columns; plus per-widget bar-width and cell-gap sliders.
 -   **Font size setting** — customizable widget text size (Compact rows, Taskbar column
     labels/numbers, the latter clamped to the docked column height).
+-   **Font family setting** — choose the widget font from the bundled Ubuntu and Ubuntu Mono
+    families or any installed font. Consolas stays the default, tabular numerals keep numbers
+    steady, and Compact row heights follow the selected face's line spacing.
 -   **Hide numeric values toggle** — drops the always-visible percentage/reset text in both
     layouts, leaving just the name/code and the quota-colored bar; full numbers remain on hover.
 -   **Per-metric custom label** — override a metric's displayed name (Compact mode).

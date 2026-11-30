@@ -23,6 +23,7 @@ public partial class SettingsViewModel : ObservableObject
 {
     private readonly ISettingsManager _settingsManager;
     private readonly IProviderManager _providerManager;
+    private readonly IFontCatalog _fontCatalog;
     private readonly IStartupManager _startupManager;
     private readonly IServiceProvider _serviceProvider;
     private readonly IDeskbandAvailability _deskbandAvailability;
@@ -33,8 +34,47 @@ public partial class SettingsViewModel : ObservableObject
     private bool _launchDraftTouched;
     private bool _suppressMetricWriteThrough;
     private bool _setupAfterConfirm;
+    private readonly List<FontChoice> _fontChoices = new();
+    private bool _buildingFontChoices;
 
     public AppConfig Config => _settingsManager.Current;
+
+    /// <summary>
+    /// Selectable widget fonts: bundled Ubuntu families first, then every installed family.
+    /// Built lazily when Settings opens because enumerating system fonts is not free.
+    /// </summary>
+    public IReadOnlyList<FontChoice> FontChoices => _fontChoices;
+
+    /// <summary>
+    /// The picker's current item. Reads through to <see cref="AppConfig.WidgetFontFamily"/> and
+    /// writes the selected <see cref="FontChoice.Key"/> back, so a missing stored font shows as
+    /// its "(not installed)" row without overwriting the saved name.
+    /// </summary>
+    public FontChoice SelectedFont
+    {
+        get
+        {
+            var key = Config.WidgetFontFamily;
+            foreach (var choice in _fontChoices)
+            {
+                if (string.Equals(choice.Key, key, StringComparison.OrdinalIgnoreCase))
+                {
+                    return choice;
+                }
+            }
+
+            return _fontCatalog.ChoiceFor(key);
+        }
+        set
+        {
+            if (value is null) return;
+
+            if (string.Equals(Config.WidgetFontFamily, value.Key, StringComparison.Ordinal)) return;
+
+            Config.WidgetFontFamily = value.Key;
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>Live update state shared with the update window and tray menu.</summary>
     public UpdateViewModel Updates { get; }
@@ -109,12 +149,14 @@ public partial class SettingsViewModel : ObservableObject
     public event EventHandler? CloseRequested;
 
     public SettingsViewModel(ISettingsManager settingsManager, IProviderManager providerManager,
+        IFontCatalog fontCatalog,
         IStartupManager startupManager,
         IServiceProvider serviceProvider, UpdateViewModel updates, IDeskbandAvailability deskbandAvailability,
         OnboardingService? onboardingService = null, ILogger<SettingsViewModel>? logger = null)
     {
         _settingsManager = settingsManager;
         _providerManager = providerManager;
+        _fontCatalog = fontCatalog;
         _startupManager = startupManager;
         _serviceProvider = serviceProvider;
         _deskbandAvailability = deskbandAvailability;
@@ -148,7 +190,16 @@ public partial class SettingsViewModel : ObservableObject
         };
 
         _settingsManager.PendingChangesChanged += (s, e) => RaiseHasChanges();
-        Config.PropertyChanged += (s, e) => RaiseHasChanges();
+        Config.PropertyChanged += (s, e) =>
+        {
+            RaiseHasChanges();
+
+            // Cancel restores the config in place, so the picker must follow the restored key.
+            if (e.PropertyName == nameof(AppConfig.WidgetFontFamily))
+            {
+                OnPropertyChanged(nameof(SelectedFont));
+            }
+        };
 
         foreach (var account in AccountRowFactory.Create(serviceProvider, providerManager))
         {
@@ -189,12 +240,44 @@ public partial class SettingsViewModel : ObservableObject
     /// </summary>
     public void BeginEditSession()
     {
+        EnsureFontChoices();
+
         if (_settingsManager.IsEditing) return;
 
         _settingsManager.BeginEdit();
         ResyncMetricOptions();
         IsConfirmBarVisible = false;
         ResetLaunchDraft();
+    }
+
+    private void EnsureFontChoices()
+    {
+        if (_fontChoices.Count > 0 || _buildingFontChoices) return;
+
+        _buildingFontChoices = true;
+        try
+        {
+            var choices = new List<FontChoice>(_fontCatalog.BundledFonts);
+            var selected = _fontCatalog.ChoiceFor(Config.WidgetFontFamily);
+            if (selected.IsMissing)
+            {
+                // Top of the installed group so the combo can show the saved-but-uninstalled
+                // name as selected instead of snapping to Consolas.
+                choices.Add(selected);
+            }
+
+            choices.AddRange(_fontCatalog.InstalledFonts);
+
+            _fontChoices.Clear();
+            _fontChoices.AddRange(choices);
+        }
+        finally
+        {
+            _buildingFontChoices = false;
+        }
+
+        OnPropertyChanged(nameof(FontChoices));
+        OnPropertyChanged(nameof(SelectedFont));
     }
 
     private void ResyncMetricOptions()
