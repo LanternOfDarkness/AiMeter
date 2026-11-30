@@ -3,7 +3,7 @@
 **Date:** 2026-11-25
 **Status:** Drafts only. Nothing here has been posted. Every post must be published by the
 maintainer from his own accounts.
-**Related:** `docs/plans/0008-signpath-code-signing.md` (step 5, *Reputation*).
+**Related:** `docs/tasks/signpath-code-signing.md` (step 5, *Reputation*).
 
 ## Why this exists
 

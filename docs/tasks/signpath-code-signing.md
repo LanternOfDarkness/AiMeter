@@ -178,7 +178,7 @@ The form also asks for these fields (read from the form on 2026-11-25):
   downloads across 9 releases since July 2026. This is the weakest part of the
   application. Before applying, collect what exists and build more:
   - launch plan, channel rules and copy-paste post drafts:
-    `docs/plans/0012-reputation-posts.md`;
+    `docs/tasks/reputation-posts.md`;
   - release download totals and the repo's traffic graph (GitHub Insights → Traffic);
   - posts or threads about AiMeter (Reddit, Hacker News, Claude/OpenCode community
     channels, a blog post or write-up);
