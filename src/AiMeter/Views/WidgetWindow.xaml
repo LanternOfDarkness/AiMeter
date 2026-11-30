@@ -140,10 +140,44 @@
             <Grid DockPanel.Dock="Top"
                   Visibility="{Binding EffectiveLayoutMode, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Compact}}">
 
-                <!-- Loading skeleton: shown until the first poll completes or when no metrics are loaded. -->
-                <StackPanel Margin="14,4,14,4" Opacity="0.45"
-                            Visibility="{Binding ShowSkeleton, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <!-- Loading skeleton: shown until the first poll completes or when no metrics are
+                     loaded. A vertical-bars variant mirrors the final column orientation. -->
+                <StackPanel Margin="14,4,14,4" Opacity="0.45">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ShowSkeleton}" Value="True" />
+                                        <Condition Binding="{Binding IsBarVertical}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <Border Height="6" Width="180" CornerRadius="3" Background="#444444" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="14,4,14,4" Opacity="0.45">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ShowSkeleton}" Value="True" />
+                                        <Condition Binding="{Binding IsBarVertical}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Border Width="6" Height="40" CornerRadius="3" Background="#444444" Margin="0,0,10,0" />
+                    <Border Width="6" Height="40" CornerRadius="3" Background="#444444" Margin="0,0,10,0" />
+                    <Border Width="6" Height="40" CornerRadius="3" Background="#444444" />
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding ShowRealContent, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -159,23 +193,44 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- A vertical WrapPanel gives column-first fill: bars stack down a column
-                         until CompactColumnMaxHeight (BarsPerColumn × row height) is reached, then
-                         wrap into the next column. Binds the same Metrics collection so
-                         ProviderManager's in-place updates still apply (no per-poll re-chunking). -->
-                    <ItemsControl ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource CompactMetricRow}"
+                    <!-- Horizontal bars use a vertical WrapPanel for column-first fill: bars
+                         stack down a column until CompactColumnMaxHeight (BarsPerColumn × row
+                         height) is reached, then wrap into the next column. Vertical bars cannot
+                         wrap (content-driven widths), so they form one horizontal run of
+                         columns. Template and panel live in the Style so the trigger can
+                         replace both; local values would win over a trigger. -->
+                    <ItemsControl ItemsSource="{Binding Metrics}"
                                   Grid.IsSharedSizeScope="True"
                                   Visibility="{Binding IsEmptyState, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <!-- Each row trails a CompactColumnGap right margin so wrapped
-                                     columns separate; the panel's matching negative right margin
-                                     cancels the last column's trailing gap, keeping the widget's
-                                     inner padding symmetric. -->
-                                <WrapPanel Orientation="Vertical" MaxHeight="{Binding CompactColumnMaxHeight}"
-                                           Margin="{Binding Config.CompactColumnGap, Converter={StaticResource GapToMarginConverter}, ConverterParameter=NegativeRight}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.Style>
+                            <Style TargetType="ItemsControl">
+                                <Setter Property="ItemTemplate" Value="{StaticResource CompactMetricRow}" />
+                                <Setter Property="ItemsPanel">
+                                    <Setter.Value>
+                                        <ItemsPanelTemplate>
+                                            <!-- Each row trails a CompactColumnGap right margin so wrapped
+                                                 columns separate; the panel's matching negative right margin
+                                                 cancels the last column's trailing gap, keeping the widget's
+                                                 inner padding symmetric. -->
+                                            <WrapPanel Orientation="Vertical" MaxHeight="{Binding CompactColumnMaxHeight}"
+                                                       Margin="{Binding Config.CompactColumnGap, Converter={StaticResource GapToMarginConverter}, ConverterParameter=NegativeRight}" />
+                                        </ItemsPanelTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBarVertical}" Value="True">
+                                        <Setter Property="ItemTemplate" Value="{StaticResource CompactMetricColumn}" />
+                                        <Setter Property="ItemsPanel">
+                                            <Setter.Value>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ItemsControl.Style>
                     </ItemsControl>
                 </StackPanel>
             </Grid>
@@ -185,10 +240,10 @@
             <Grid DockPanel.Dock="Top"
                   Visibility="{Binding EffectiveLayoutMode, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter={x:Static models:WidgetLayoutMode.Taskbar}}">
 
-                <!-- Loading skeleton: placeholder columns sized like real metric cells - not a
+                <!-- Loading skeleton: placeholder cells sized like real metric cells - not a
                      single sliver, which would let SizeToContent collapse the window while
-                     waiting for the first poll. Horizontal and vertical taskbars get their
-                     own placeholder so the skeleton already matches the final orientation. -->
+                     waiting for the first poll. The chosen bar orientation gets its own
+                     placeholder so the skeleton already matches the final layout. -->
                 <StackPanel Opacity="0.45">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
@@ -198,7 +253,7 @@
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding ShowSkeleton}" Value="True" />
-                                        <Condition Binding="{Binding IsVerticalTaskbar}" Value="False" />
+                                        <Condition Binding="{Binding IsBarVertical}" Value="True" />
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Visibility" Value="Visible" />
                                 </MultiDataTrigger>
@@ -218,7 +273,7 @@
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding ShowSkeleton}" Value="True" />
-                                        <Condition Binding="{Binding IsVerticalTaskbar}" Value="True" />
+                                        <Condition Binding="{Binding IsBarVertical}" Value="False" />
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Visibility" Value="Visible" />
                                 </MultiDataTrigger>
@@ -249,9 +304,10 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 
-                    <!-- Template and panel live in a Style (not local values) so the vertical
-                         taskbar trigger can replace both: local values would win over a
-                         trigger. -->
+                    <!-- Template and panel live in a Style (not local values) so the bar
+                         orientation trigger can replace both: local values would win over a
+                         trigger. Default is the vertical-fill column + horizontal panel
+                         (IsBarVertical=True). -->
                     <ItemsControl ItemsSource="{Binding Metrics}"
                                   Visibility="{Binding IsEmptyState, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                         <ItemsControl.Style>
@@ -265,7 +321,7 @@
                                     </Setter.Value>
                                 </Setter>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsVerticalTaskbar}" Value="True">
+                                    <DataTrigger Binding="{Binding IsBarVertical}" Value="False">
                                         <Setter Property="ItemTemplate" Value="{StaticResource TaskbarMetricRow}" />
                                         <Setter Property="ItemsPanel">
                                             <Setter.Value>

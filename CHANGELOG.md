@@ -5,6 +5,10 @@ All notable changes to AiMeter are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Vertical bars in Compact and Deskband** — on a taskbar docked to the left or right,
+  Compact and Deskband now render one narrow vertical-fill column per metric instead of a
+  horizontal row. A new **Bar orientation** setting (Horizontal / Vertical / Auto, default
+  Auto) forces the fill axis in every layout, including Taskbar mode.
 - **First-launch setup wizard** — a four-step Start → Sign in → Customize → Rename bars flow
   on the first run. It signs into Claude, OpenCode and Mistral, previews layout and colour
   choices on the real widget, shows current values while bars are renamed, and saves
@@ -12,6 +16,9 @@ All notable changes to AiMeter are documented in this file.
   reopened from **Settings → General → Run setup again**.
 
 ### Changed
+- **Deskband on a vertical taskbar** — Deskband is no longer disabled when the primary taskbar
+  is not at the bottom. On a left or right taskbar it attaches there and shows vertical bars;
+  the 10-second attach guard still falls back to Taskbar if the shell cannot host it.
 - **Settings preview and Save/Cancel** — every setting now previews on the widget live and is
   written only when **Save** is pressed. **Cancel**, or closing the window and discarding,
   restores the values from when Settings opened. Launch at Windows startup follows the same

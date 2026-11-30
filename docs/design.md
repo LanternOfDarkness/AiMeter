@@ -118,6 +118,13 @@ Two layout modes, selected in Settings (or via the widget's own toggle button/co
 Each row shows the metric name, a quota-fill bar (colored by remaining %), the remaining
 percentage, and a short reset countdown (`5h`, `2d 3h`).
 
+A **Bar orientation** setting (Horizontal / Vertical / Auto, default Auto) controls the fill
+axis in every layout. Auto follows the taskbar's dock: on a left or right taskbar the Compact
+bars turn vertical — one narrow column per metric with the label on top, a 6 px-wide track
+whose fill grows upward, and the percentage/reset line beneath — while a bottom or top taskbar
+keeps the rows. Horizontal and Vertical force the axis everywhere; in Taskbar mode the docked
+window keeps the taskbar's shape, so a forced mismatch clips.
+
 **Taskbar** — docks to the bottom of the work area at taskbar height, one narrow
 vertical-fill column per metric, growing horizontally as metrics are added:
 

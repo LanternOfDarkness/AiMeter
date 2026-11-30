@@ -70,8 +70,9 @@ key is stored encrypted for your Windows user. You can reopen the wizard any tim
   Accounts; it is validated on save and stored encrypted for your Windows user.
 - **Vertical taskbar support.** The Taskbar layout now follows a left, right or top
   taskbar: one row per metric on a vertical taskbar, with the reset countdown moved to the
-  tooltip when space is tight. Docked positions are remembered per axis, and Deskband
-  falls back to Taskbar with a Settings hint when the taskbar isn't at the bottom.
+  tooltip when space is tight. Docked positions are remembered per axis, and Deskband now
+  attaches on a vertical taskbar too; if the shell can't host it, the 10-second guard falls
+  back to Taskbar with a Settings hint.
 - **More reliable Deskband.** Attach failures and recreation races are handled, and the
   Taskbar fallback is shown before the widget is reported ready.
 
@@ -97,11 +98,16 @@ sign-in is the exception: it takes effect immediately.
 - **Three layouts.**
   - **Compact**: a slim, draggable strip of bars with % left and a short reset label (`5h`,
     `2d 3h`). Bars per column, bar width, gaps, font size, labels and colors are adjustable.
+    On a left or right taskbar the bars stand vertically.
   - **Taskbar**: thin vertical columns docked over the taskbar, each with a short code, the
-    fill, % left and a countdown (`3.3h`, `5.2d`). Hover a column for details.
+    fill, % left and a countdown (`3.3h`, `5.2d`). Hover a column for details. A vertical
+    taskbar switches to one horizontal row per metric.
   - **Deskband** (Windows 11 24H2+): the Compact bars inside the taskbar itself, kept clear of
-    the Start button, app buttons and the notification area. It recovers from Explorer
-    restarts, DPI changes and monitor changes.
+    the Start button, app buttons and the notification area; on a vertical taskbar they become
+    vertical columns. It recovers from Explorer restarts, DPI changes and monitor changes.
+- **Bar orientation**: **Auto** (default) follows the taskbar's dock, while **Horizontal** or
+  **Vertical** forces the fill axis in every layout. In Taskbar mode the docked window keeps
+  the taskbar's shape, so an orientation forced against it can clip.
 - **Bar colors**: fixed **Thresholds** (default), a smooth **Progressive** gradient, or
   **Pace** (quota left versus time to reset). Per-metric custom colors override all modes.
 - **Offline-safe**: last known values stay on screen, marked stale, and survive restarts.

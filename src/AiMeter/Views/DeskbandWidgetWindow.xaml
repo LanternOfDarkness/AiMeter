@@ -40,12 +40,46 @@
         </Border.ContextMenu>
 
         <Grid>
-            <!-- Loading skeleton: a couple of Compact-style bars (not narrow taskbar columns),
-                 so SizeToContent="Width" doesn't collapse the host to nothing while waiting. -->
-            <StackPanel Margin="8,4" Opacity="0.45"
-                        Visibility="{Binding ShowSkeleton, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <!-- Loading skeleton: Compact-style bars by default, or taskbar-style columns when
+                 the bar orientation is vertical, so SizeToContent="Width" doesn't collapse the
+                 host to nothing while waiting and the skeleton matches the final layout. -->
+            <StackPanel Margin="8,4" Opacity="0.45">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding ShowSkeleton}" Value="True" />
+                                    <Condition Binding="{Binding IsBarVertical}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
                 <Border Height="6" Width="160" CornerRadius="3" Background="#444444" Margin="0,0,0,5" />
                 <Border Height="6" Width="120" CornerRadius="3" Background="#444444" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="8,4" Opacity="0.45">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding ShowSkeleton}" Value="True" />
+                                    <Condition Binding="{Binding IsBarVertical}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <Border Width="28" Margin="2,4" CornerRadius="2" Background="#444444" />
+                <Border Width="28" Margin="2,4" CornerRadius="2" Background="#444444" />
+                <Border Width="28" Margin="2,4" CornerRadius="2" Background="#444444" />
             </StackPanel>
 
             <Grid Visibility="{Binding ShowRealContent, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -60,19 +94,38 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Deskband shows the Compact bars: a vertical WrapPanel fills two rows per
-                     column (DeskbandColumnMaxHeight), then wraps into the next column to the
-                     right, matching the floating widget's Compact look inside the taskbar. -->
+                <!-- Compact bars by default: a vertical WrapPanel fills two rows per column
+                     (DeskbandColumnMaxHeight), then wraps right. On a vertical taskbar the
+                     template swaps to Taskbar mode's narrow vertical-fill columns in one
+                     horizontal run. Style (not local values) so the trigger can replace both. -->
                 <ItemsControl x:Name="MetricsItems" ItemsSource="{Binding Metrics}"
-                              ItemTemplate="{StaticResource CompactMetricRow}"
                               Grid.IsSharedSizeScope="True"
                               Visibility="{Binding IsEmptyState, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Vertical" MaxHeight="{Binding DeskbandColumnMaxHeight}"
-                                       Margin="{Binding Config.CompactColumnGap, Converter={StaticResource GapToMarginConverter}, ConverterParameter=NegativeRight}" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.Style>
+                        <Style TargetType="ItemsControl">
+                            <Setter Property="ItemTemplate" Value="{StaticResource CompactMetricRow}" />
+                            <Setter Property="ItemsPanel">
+                                <Setter.Value>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Vertical" MaxHeight="{Binding DeskbandColumnMaxHeight}"
+                                                   Margin="{Binding Config.CompactColumnGap, Converter={StaticResource GapToMarginConverter}, ConverterParameter=NegativeRight}" />
+                                    </ItemsPanelTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsBarVertical}" Value="True">
+                                    <Setter Property="ItemTemplate" Value="{StaticResource TaskbarMetricColumn}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ItemsControl.Style>
                 </ItemsControl>
             </Grid>
         </Grid>
