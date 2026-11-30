@@ -1,8 +1,9 @@
 using System;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using AiMeter.Services;
 using FluentAssertions;
 using Xunit;
@@ -11,19 +12,40 @@ namespace AiMeter.Tests;
 
 internal static class FontTestEnvironment
 {
-    [ModuleInitializer]
-    internal static void Initialize()
+    private static readonly Lazy<Dispatcher> UiDispatcher = new(StartApplication);
+
+    // WPF only resolves pack:// font URIs once an Application exists; the tests have none.
+    internal static void RunOnUiThread(Action action)
     {
-        // A real WPF app registers the pack scheme when Application is created; the tests
-        // have no Application of their own.
-        try
+        var operation = UiDispatcher.Value.InvokeAsync(action);
+        operation.Task.Wait(TimeSpan.FromSeconds(60))
+            .Should().BeTrue("the WPF font work should finish without hanging");
+    }
+
+    private static Dispatcher StartApplication()
+    {
+        if (Application.Current != null)
         {
-            UriParser.Register(new GenericUriParser(GenericUriParserOptions.GenericAuthority), "pack", -1);
+            return Application.Current.Dispatcher;
         }
-        catch (InvalidOperationException)
+
+        Dispatcher? dispatcher = null;
+        using var ready = new ManualResetEventSlim();
+        var thread = new Thread(() =>
         {
-            // Already registered.
-        }
+            _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            dispatcher = Dispatcher.CurrentDispatcher;
+            ready.Set();
+            Dispatcher.Run();
+        })
+        {
+            IsBackground = true,
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        ready.Wait();
+
+        return dispatcher!;
     }
 }
 
@@ -118,7 +140,7 @@ public class FontCatalogTests
     private static void RunSta(Action action)
     {
         Exception? error = null;
-        var thread = new Thread(() =>
+        FontTestEnvironment.RunOnUiThread(() =>
         {
             try
             {
@@ -128,14 +150,8 @@ public class FontCatalogTests
             {
                 error = ex;
             }
-        })
-        {
-            IsBackground = true,
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
+        });
 
-        thread.Join(TimeSpan.FromSeconds(60)).Should().BeTrue("the WPF font work should finish without hanging");
         error.Should().BeNull();
     }
 }
