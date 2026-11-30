@@ -1,5 +1,7 @@
 using System;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using AiMeter.Managers;
 using AiMeter.Services;
 using AiMeter.Tests.Fakes;
@@ -11,7 +13,7 @@ namespace AiMeter.Tests;
 
 public class OnboardingViewModelTests
 {
-    private static OnboardingViewModel BuildVm(FakeSettingsManager settings, ProviderManager manager,
+    private static OnboardingViewModel BuildVm(ISettingsManager settings, ProviderManager manager,
         FakeClaudeSession claude, FakeTimeProvider? timeProvider = null,
         FakeStartupManager? startup = null)
     {
@@ -27,7 +29,7 @@ public class OnboardingViewModelTests
         return vm;
     }
 
-    private static ProviderManager EmptyManager(FakeSettingsManager settings) =>
+    private static ProviderManager EmptyManager(ISettingsManager settings) =>
         new(Array.Empty<AiMeter.Providers.IProvider>(), settings);
 
     [Fact]
@@ -91,6 +93,29 @@ public class OnboardingViewModelTests
         settings.Current.OnboardingCompleted.Should().BeTrue();
         settings.SaveCallCount.Should().Be(1);
         startup.IsEnabled.Should().BeTrue("the launch-at-startup draft defaults to on");
+    }
+
+    [Fact]
+    public void Finish_commits_the_edit_session_to_disk()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"aimeter-onboarding-{Guid.NewGuid():N}.json");
+        try
+        {
+            var settings = new SettingsManager(path);
+            var vm = BuildVm(settings, EmptyManager(settings), new FakeClaudeSession());
+            settings.IsEditing.Should().BeTrue("the wizard owns its edit session");
+
+            vm.FinishCommand.Execute(null);
+
+            settings.IsEditing.Should().BeFalse();
+            File.Exists(path).Should().BeTrue();
+            var saved = JsonSerializer.Deserialize<AiMeter.Models.AppConfig>(File.ReadAllText(path))!;
+            saved.OnboardingCompleted.Should().BeTrue();
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
     }
 
     [Fact]
