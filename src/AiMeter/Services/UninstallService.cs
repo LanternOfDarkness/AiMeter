@@ -98,8 +98,11 @@ public sealed class UninstallService : IUninstallService
     /// <inheritdoc />
     public UninstallResult Uninstall()
     {
+        var wasRegistered = false;
         try
         {
+            wasRegistered = _startupManager.Registration != StartupRegistration.NotRegistered;
+
             // First, so a crash before exit cannot leave autostart behind.
             _startupManager.SetEnabled(false);
 
@@ -125,6 +128,19 @@ public sealed class UninstallService : IUninstallService
         }
         catch (Exception ex)
         {
+            // The app keeps running, so put the user's autostart preference back.
+            if (wasRegistered)
+            {
+                try
+                {
+                    _startupManager.SetEnabled(true);
+                }
+                catch (Exception restoreException)
+                {
+                    _logger?.LogDebug(restoreException, "Could not restore autostart after a failed uninstall.");
+                }
+            }
+
             _logger?.LogError(ex, "Could not prepare the uninstall.");
             return new UninstallResult(false, "AiMeter could not prepare the uninstall. See the log for details.");
         }
@@ -153,7 +169,7 @@ public sealed class UninstallService : IUninstallService
         Line("if not exist \"%APPDATA%\\AiMeter\" goto wiped");
         Line("set /a wipeAttempts+=1");
         Line($"if %wipeAttempts% geq {WipeAttempts} goto wipefailed");
-        Line("timeout /t 1 /nobreak >nul");
+        Line("ping -n 2 127.0.0.1 >nul");
         Line("goto wipe");
         Line();
         Line(":wipefailed");
@@ -168,6 +184,11 @@ public sealed class UninstallService : IUninstallService
             foreach (var uninstaller in plan.UninstallerPaths)
             {
                 Line($"start /wait \"\" \"{uninstaller}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART");
+
+                // start /wait only waits for the bootstrap; poll until the real uninstaller image exits
+                // (60 s cap) so two AppIds cannot tear down the same directory and ARP keys concurrently.
+                var imageName = Path.GetFileNameWithoutExtension(uninstaller);
+                Line($"powershell -NoProfile -Command \"$n='{imageName}'; for($i=0;$i -lt 120;$i++){{ if(-not (Get-Process -Name $n -ErrorAction SilentlyContinue)){{ break }}; Start-Sleep -Milliseconds 500 }}\"");
             }
         }
         else if (!string.IsNullOrWhiteSpace(plan.ExePath))

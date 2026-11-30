@@ -121,6 +121,70 @@ public class UninstallServiceTests
     }
 
     [Fact]
+    public void Installer_batch_waits_for_each_uninstaller_image_and_manual_batch_does_not()
+    {
+        var plan = new UninstallPlan(
+            UninstallMechanism.Installer,
+            new[] { UninstallerA, UninstallerB },
+            ExePath,
+            false,
+            AppDataDirectory);
+
+        var batch = CreateService(new FakeStartupManager(), new FakeProcessLauncher()).BuildBatchScript(plan);
+
+        var startA = $"start /wait \"\" \"{UninstallerA}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
+        var startB = $"start /wait \"\" \"{UninstallerB}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
+        var waitA = WaitLineFor("unins000");
+        var waitB = WaitLineFor("unins001");
+
+        batch.Should().Contain(waitA);
+        batch.Should().Contain(waitB);
+        batch.IndexOf(startA, StringComparison.Ordinal)
+            .Should().BeLessThan(batch.IndexOf(waitA, StringComparison.Ordinal));
+        batch.IndexOf(waitA, StringComparison.Ordinal)
+            .Should().BeLessThan(batch.IndexOf(startB, StringComparison.Ordinal));
+        batch.IndexOf(startB, StringComparison.Ordinal)
+            .Should().BeLessThan(batch.IndexOf(waitB, StringComparison.Ordinal));
+
+        var manualBatch = CreateService(new FakeStartupManager(), new FakeProcessLauncher()).BuildBatchScript(ManualPlan());
+        manualBatch.Should().NotContain("Get-Process -Name");
+    }
+
+    [Fact]
+    public void Wipe_loop_delays_with_ping_so_it_works_without_a_console()
+    {
+        var batch = CreateService(new FakeStartupManager(), new FakeProcessLauncher()).BuildBatchScript(ManualPlan());
+
+        batch.Should().Contain("ping -n 2 127.0.0.1 >nul");
+        batch.Should().NotContain("timeout /t");
+    }
+
+    [Fact]
+    public void Batch_shape_starts_clean_ends_self_deleting_and_reaches_done_from_both_wipe_paths()
+    {
+        var batch = CreateService(new FakeStartupManager(), new FakeProcessLauncher()).BuildBatchScript(ManualPlan());
+        var lines = batch.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+
+        lines[0].Should().Be("@echo off");
+        lines[^1].Should().Be("del /f /q \"%~f0\"");
+        batch.Split($"Wait-Process -Id {Environment.ProcessId}", StringSplitOptions.None).Should().HaveCount(2);
+
+        var wipeFailed = batch.IndexOf(":wipefailed", StringComparison.Ordinal);
+        var wiped = batch.IndexOf("\r\n:wiped\r\n", StringComparison.Ordinal);
+        var report = batch.IndexOf("\r\n:report\r\n", StringComparison.Ordinal);
+        var done = batch.IndexOf("\r\n:done\r\n", StringComparison.Ordinal);
+
+        wipeFailed.Should().BeGreaterThan(0);
+        wiped.Should().BeGreaterThan(wipeFailed);
+        report.Should().BeGreaterThan(wiped);
+        done.Should().BeGreaterThan(report);
+
+        batch[wipeFailed..wiped].Should().Contain("goto wiped");
+        batch[wiped..report].Should().Contain("if defined wipeFailed goto report");
+        batch[wiped..report].Should().Contain("goto done");
+    }
+
+    [Fact]
     public void Batch_waits_for_the_current_process()
     {
         var batch = CreateService(new FakeStartupManager(), new FakeProcessLauncher()).BuildBatchScript(ManualPlan());
@@ -194,7 +258,7 @@ public class UninstallServiceTests
     }
 
     [Fact]
-    public void Uninstall_fails_and_starts_nothing_when_the_batch_cannot_be_written()
+    public void Uninstall_restores_autostart_when_the_batch_cannot_be_written_and_it_was_registered()
     {
         var directory = NewTempDirectory();
         try
@@ -209,7 +273,7 @@ public class UninstallServiceTests
             result.Succeeded.Should().BeFalse();
             result.ErrorMessage.Should().NotBeNullOrWhiteSpace();
             launcher.StartInfos.Should().BeEmpty();
-            startupManager.DisableCalls.Should().Be(1);
+            startupManager.SetEnabledCalls.Should().Equal(false, true);
         }
         finally
         {
@@ -217,32 +281,73 @@ public class UninstallServiceTests
         }
     }
 
+    [Fact]
+    public void Uninstall_leaves_autostart_off_when_the_batch_cannot_be_written_and_it_was_not_registered()
+    {
+        var directory = NewTempDirectory();
+        try
+        {
+            var missing = Path.Combine(directory, "missing");
+            var launcher = new FakeProcessLauncher();
+            var startupManager = new RecordingStartupManager(
+                launcher,
+                Path.Combine(missing, "aimeter-uninstall.cmd"),
+                StartupRegistration.NotRegistered);
+            var service = CreateService(startupManager, launcher, tempDirectory: missing);
+
+            var result = service.Uninstall();
+
+            result.Succeeded.Should().BeFalse();
+            launcher.StartInfos.Should().BeEmpty();
+            startupManager.SetEnabledCalls.Should().Equal(false);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static string WaitLineFor(string imageName) =>
+        $"powershell -NoProfile -Command \"$n='{imageName}'; for($i=0;$i -lt 120;$i++){{ if(-not (Get-Process -Name $n -ErrorAction SilentlyContinue)){{ break }}; Start-Sleep -Milliseconds 500 }}\"";
+
     private sealed class RecordingStartupManager : IStartupManager
     {
         private readonly FakeProcessLauncher _launcher;
         private readonly string _batchPath;
 
-        public RecordingStartupManager(FakeProcessLauncher launcher, string batchPath)
+        public RecordingStartupManager(
+            FakeProcessLauncher launcher,
+            string batchPath,
+            StartupRegistration initialRegistration = StartupRegistration.CurrentExe)
         {
             _launcher = launcher;
             _batchPath = batchPath;
+            Registration = initialRegistration;
+            RegisteredPath = initialRegistration == StartupRegistration.NotRegistered ? null : ExePath;
         }
 
         public int DisableCalls { get; private set; }
+
+        public List<bool> SetEnabledCalls { get; } = new();
 
         public bool BatchExistedOnDisable { get; private set; }
 
         public int LaunchesOnDisable { get; private set; }
 
-        public StartupRegistration Registration { get; private set; } = StartupRegistration.CurrentExe;
+        public StartupRegistration Registration { get; private set; }
 
-        public string? RegisteredPath { get; private set; } = ExePath;
+        public string? RegisteredPath { get; private set; }
 
         public event EventHandler? Changed;
 
         public void SetEnabled(bool enabled)
         {
-            DisableCalls++;
+            SetEnabledCalls.Add(enabled);
+            if (!enabled)
+            {
+                DisableCalls++;
+            }
+
             BatchExistedOnDisable = File.Exists(_batchPath);
             LaunchesOnDisable = _launcher.StartInfos.Count;
             Registration = enabled ? StartupRegistration.CurrentExe : StartupRegistration.NotRegistered;
