@@ -222,7 +222,7 @@
                     </Grid>
 
                     <ProgressBar Grid.Row="1" Margin="0,6,0,0"
-                                 Value="{Binding RemainingPercentage}">
+                                 Value="{Binding RemainingPercentage, Mode=OneWay}">
                         <ProgressBar.Style>
                             <Style TargetType="ProgressBar"
                                    BasedOn="{StaticResource FlyoutProgressBar}">
