@@ -90,6 +90,31 @@ public static class ScreenMath
             : Math.Max(24, thickness);
 
     /// <summary>
+    /// Positions the tray flyout against the taskbar edge it was opened from: the near edge
+    /// sits <paramref name="margin"/> inside the work area and the flyout is centred on the
+    /// anchor along that edge. The result is clamped so the flyout stays visible, pinning its
+    /// top-left into the work area when it cannot fully fit.
+    /// </summary>
+    public static (double Left, double Top) FlyoutPosition(
+        TaskbarEdge edge,
+        double workLeft, double workTop, double workWidth, double workHeight,
+        double anchorX, double anchorY,
+        double flyoutWidth, double flyoutHeight,
+        double margin = 12)
+    {
+        var (left, top) = edge switch
+        {
+            TaskbarEdge.Top => (anchorX - flyoutWidth, workTop + margin),
+            TaskbarEdge.Left => (workLeft + margin, anchorY - (flyoutHeight / 2)),
+            TaskbarEdge.Right => (workLeft + workWidth - flyoutWidth - margin, anchorY - (flyoutHeight / 2)),
+            _ => (anchorX - flyoutWidth, workTop + workHeight - flyoutHeight - margin),
+        };
+
+        return ClampToBounds(left, top, flyoutWidth, flyoutHeight,
+            workLeft, workTop, workWidth, workHeight);
+    }
+
+    /// <summary>
     /// Positions a window against the given edge: it is pinned across the taskbar and
     /// clamped along it. Callers pass the full monitor bounds, so the window overlaps the
     /// taskbar as the bottom dock always has.

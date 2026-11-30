@@ -31,12 +31,11 @@ public partial class WidgetViewModel : ObservableObject
     /// Distinct from a fetch error on a logged-in provider (that keeps showing its
     /// "Error Fetching" tile) - this is specifically "nothing to show, go log in".
     /// </summary>
-    public bool IsEmptyState => HasFetchedOnce && !Config.HasClaudeSession && !Config.HasOpenCodeSession
-        && !Config.HasMistralSession;
+    public bool IsEmptyState => MetricPresentation.IsEmptyState(HasFetchedOnce, Config);
 
-    public bool ShowSkeleton => !HasFetchedOnce || (Metrics.Count == 0 && !IsEmptyState);
+    public bool ShowSkeleton => MetricPresentation.ShowSkeleton(HasFetchedOnce, Metrics.Count, IsEmptyState);
 
-    public bool ShowRealContent => HasFetchedOnce && (Metrics.Count > 0 || IsEmptyState);
+    public bool ShowRealContent => MetricPresentation.ShowRealContent(HasFetchedOnce, Metrics.Count, IsEmptyState);
 
     private static readonly double ConsolasLineSpacing = new FontFamily("Consolas").LineSpacing;
 

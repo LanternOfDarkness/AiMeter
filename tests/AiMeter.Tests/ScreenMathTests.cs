@@ -238,3 +238,102 @@ public partial class ScreenMathTests
         vertical.Top.Should().Be(Top, "the along-edge offset clamps to the monitor origin");
     }
 }
+
+public partial class ScreenMathTests
+{
+    // Flyout is 360 DIPs wide and 400 tall; the anchor is where the tray icon's click landed.
+    private const double FlyoutWidth = 360;
+    private const double FlyoutHeight = 400;
+    private const double AnchorX = 1800;
+    private const double AnchorY = 1070;
+
+    [Fact]
+    public void FlyoutPosition_bottom_opens_upward_above_the_taskbar_with_its_right_edge_on_the_anchor()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Bottom, Left, Top, Width, Height, AnchorX, AnchorY, FlyoutWidth, FlyoutHeight);
+
+        left.Should().Be(AnchorX - FlyoutWidth);
+        top.Should().Be(Height - FlyoutHeight - 12);
+    }
+
+    [Fact]
+    public void FlyoutPosition_top_opens_below_the_taskbar_with_its_right_edge_on_the_anchor()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Top, Left, Top, Width, Height, AnchorX, AnchorY, FlyoutWidth, FlyoutHeight);
+
+        left.Should().Be(AnchorX - FlyoutWidth);
+        top.Should().Be(12);
+    }
+
+    [Fact]
+    public void FlyoutPosition_left_opens_inside_the_left_edge_centred_on_the_anchor()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Left, Left, Top, Width, Height, 10, 500, FlyoutWidth, FlyoutHeight);
+
+        left.Should().Be(12);
+        top.Should().Be(500 - (FlyoutHeight / 2));
+    }
+
+    [Fact]
+    public void FlyoutPosition_right_opens_inside_the_right_edge_centred_on_the_anchor()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Right, Left, Top, Width, Height, 1910, 500, FlyoutWidth, FlyoutHeight);
+
+        left.Should().Be(Width - FlyoutWidth - 12);
+        top.Should().Be(500 - (FlyoutHeight / 2));
+    }
+
+    [Fact]
+    public void FlyoutPosition_clamps_at_the_left_end_of_a_bottom_taskbar()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Bottom, Left, Top, Width, Height, 100, AnchorY, FlyoutWidth, FlyoutHeight);
+
+        left.Should().Be(Left);
+        top.Should().Be(Height - FlyoutHeight - 12);
+    }
+
+    [Fact]
+    public void FlyoutPosition_clamps_at_the_right_end_of_a_bottom_taskbar()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Bottom, Left, Top, Width, Height, 2050, AnchorY, FlyoutWidth, FlyoutHeight);
+
+        left.Should().Be(Width - FlyoutWidth, "the tray icon is almost always at the right end");
+        top.Should().Be(Height - FlyoutHeight - 12);
+    }
+
+    [Fact]
+    public void FlyoutPosition_pins_the_top_left_when_the_flyout_is_oversized()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Bottom, Left, Top, Width, Height, AnchorX, AnchorY, 3000, 2000);
+
+        left.Should().Be(Left);
+        top.Should().Be(Top);
+    }
+
+    [Fact]
+    public void FlyoutPosition_respects_a_secondary_monitor_with_a_non_zero_origin()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Bottom, 1920, 0, Width, Height, 3800, AnchorY, FlyoutWidth, FlyoutHeight);
+
+        left.Should().Be(3800 - FlyoutWidth);
+        top.Should().Be(Height - FlyoutHeight - 12);
+    }
+
+    [Fact]
+    public void FlyoutPosition_pins_an_oversized_flyout_to_a_secondary_monitors_origin()
+    {
+        var (left, top) = ScreenMath.FlyoutPosition(
+            TaskbarEdge.Bottom, 1920, 0, Width, Height, 3800, AnchorY, 3000, 2000);
+
+        left.Should().Be(1920);
+        top.Should().Be(0);
+    }
+}
