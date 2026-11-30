@@ -4,9 +4,14 @@
 **Baseline:** `6c1c446`
 **Status:** Implemented 2026-11-30 — steps: `84bb96d`, `1204a85`, `b16a047`, `e3985b9`,
 `56c5f71`, `83ef419`; review fixes: `919c6ec`, `96505b4`, `3765315`, `59655c4`, `d8521dc`.
-The Manual checks below are not done — they need a running app, a built installer and a real
-Add/Remove-Programs round trip. The `.iss` edits were not compiled (no Inno Setup on this
-machine); `iscc` still has to prove `UninstallSilent()` builds against 6.3+. Nothing was
+Both `.iss` scripts compile with Inno Setup 6.5.1 (`iscc` proof, 2026-11-30), so
+`UninstallSilent()` builds; the 6.3 floor is stated in the headers, not tested against a
+6.3.x compiler. Manually verified 2026-11-30, portable/dev-copy path: the in-app uninstall
+deleted only `AiMeter.exe` (the `bin` directory and neighbours survived), removed
+`%AppData%\AiMeter` and the Run value, left no failure log and self-cleaned its batch.
+Still open: the installer-path checks (installed copy, both installers, interactive
+Add/Remove-Programs prompt, stale-installer copy) and the Cancel / crash-after-step-1 /
+failed-wipe checks — the two setup exes for them sit in `installer\Output`. Nothing was
 packaged, published or deployed.
 
 **Goal:** a danger-zone section at the bottom of the settings sheet with one button,
@@ -27,6 +32,7 @@ the in-app silent run (ruled: keep the question for interactive uninstalls).
 | 0 | 2026-11-30 | Initial plan. |
 | 1 | 2026-11-30 | Review fixes: `.iss` prompt gated on `UninstallSilent` instead of relying on `/SUPPRESSMSGBOXES` (which does not suppress script MsgBox); both live uninstallers run when both AppIds are installed (shared install dir); batch kills the WebView2 children and retries the data wipe, and on persistent failure writes `%LOCALAPPDATA%\AiMeter-uninstall.log` and shows a report dialog; failure surface defined in the danger section (none existed in the VM); Manual-mode wording split into portable vs stale-installer cases; steps/tests cover the hardcoded eleven-section navigation test and the "eleven sections" docs wording; launcher seam wording pinned (`UseShellExecute=false`, `CreateNoWindow`, `Wait-Process` treats "no such process" as success). |
 | 2 | 2026-11-30 | Implemented. Review round 1 fixes: the confirm dialog sets `DialogResult` (without it `ShowDialog()` returns null and nothing ever starts); the leftover line is shown for `Installer` + stale as well as `Manual`, and worded as staying behind rather than being removed; a `Manual` plan with no exe path stops with a status hint before the dialog; a failed start restores the Run value it removed; the wipe retry delays with `ping` (`timeout` collapses under `CreateNoWindow`); the scroll spy reaches the short last section; the danger corpus quotes the sheet hint too. Review round 2 fixes: the extra uninstaller poll was dropped — Inno's first phase exits only after the second phase's `WM_KillFirstPhase`, so `start /wait` already serializes the AppIds. Both `.iss` headers now state Inno Setup 6.3+, which `UninstallSilent()` needs. |
+| 3 | 2026-11-30 | `iscc` proof: both `.iss` compile with Inno Setup 6.5.1 — installed on the machine all along (not on `PATH`, so the earlier "no Inno Setup" claim was wrong). Manual verification of the portable/dev-copy path: exe-only deletion with the containing directory intact, `%AppData%\AiMeter` and the Run value gone, no failure log, no leftover batch. |
 
 ## Where things stand
 
