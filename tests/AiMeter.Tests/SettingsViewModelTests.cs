@@ -260,7 +260,7 @@ public sealed class SettingsViewModelTests : IDisposable
 
         shownLines.Should().NotBeNull();
         shownLines!.Should().Contain(l => l.StartsWith("Leftover shortcuts", StringComparison.Ordinal));
-        shownLines.Last().Should().StartWith("Leftover shortcuts",
+        shownLines!.Last().Should().StartWith("Leftover shortcuts",
             "the leftover warning is the last line of the list");
     }
 
@@ -289,7 +289,7 @@ public sealed class SettingsViewModelTests : IDisposable
         shownLines.Should().NotBeNull();
         shownLines!.Should().Contain("The program, its Start-Menu and desktop shortcuts, and its Add/Remove-Programs entry");
         shownLines.Should().Contain(l => l.StartsWith("Leftover shortcuts", StringComparison.Ordinal));
-        shownLines.Last().Should().StartWith("Leftover shortcuts",
+        shownLines!.Last().Should().StartWith("Leftover shortcuts",
             "the leftover warning is the last line of the list");
     }
 
