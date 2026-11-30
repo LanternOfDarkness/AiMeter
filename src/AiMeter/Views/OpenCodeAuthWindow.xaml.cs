@@ -77,8 +77,9 @@ public partial class OpenCodeAuthWindow : Window
                     _sawLegacyAuthServer = true;
                     return;
                 }
-                // Back on the main site from the auth server, past the /auth hand-off.
-                if (!_sawLegacyAuthServer || path.StartsWith("/auth")) return;
+                // Back on the main site from the auth server, past the /auth hand-off. The
+                // OAuth flow lands on /auth/callback, which also completes the login.
+                if (!_sawLegacyAuthServer || (path.StartsWith("/auth") && !path.StartsWith("/auth/callback"))) return;
 
                 _step = Step.Done;
                 MessageBox.Show("Successfully logged into OpenCode!", "AiMeter", MessageBoxButton.OK, MessageBoxImage.Information);
