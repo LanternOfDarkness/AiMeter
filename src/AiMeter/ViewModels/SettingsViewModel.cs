@@ -329,7 +329,7 @@ public partial class SettingsViewModel : ObservableObject
             "M12,4A3.4,3.4 0 1 1 12,10.8A3.4,3.4 0 1 1 12,4Z M4.5,20.5A7.5,7.5 0 0 1 19.5,20.5",
             "Accounts sign-in changes take effect immediately Log into Claude Requires logging into "
             + "Claude.ai to fetch web limits. Log out Status: Not Logged In Status: Logged In Log "
-            + "into OpenCode Requires logging into opencode.ai to fetch usage. Set API key Requires "
+            + "into OpenCode Requires logging into opencode.ai to fetch usage. Set API key Enter "
             + "a Mistral API key with the see_org_inference_usage permission (console.mistral.ai → "
             + "API keys). Remove key Status: No API key Status: API key set"),
         new("diagnostics", "Diagnostics", "logs",
