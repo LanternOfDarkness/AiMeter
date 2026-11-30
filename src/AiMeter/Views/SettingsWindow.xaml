@@ -81,6 +81,9 @@
                                           SelectedItem="{Binding SelectedFont}"
                                           TextSearch.TextPath="DisplayName"
                                           IsTextSearchEnabled="True"
+                                          VirtualizingPanel.IsVirtualizing="True"
+                                          VirtualizingPanel.VirtualizationMode="Recycling"
+                                          VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                                           Width="240" HorizontalAlignment="Left" Margin="0,0,0,4">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
