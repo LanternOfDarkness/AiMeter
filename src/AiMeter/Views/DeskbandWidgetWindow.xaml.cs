@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using AiMeter.Interop;
 using AiMeter.Models;
 using AiMeter.ViewModels;
 using Deskband11Lib.Core;
@@ -70,6 +71,16 @@ public partial class DeskbandWidgetWindow : Window
         _host = new TaskbarContentHost(this, DeskbandRoot, _options);
         _host.TaskbarWindowRecreationRequired += (s, e) => RecreationRequired?.Invoke(this, EventArgs.Empty);
         await _host.AttachWhenLayoutReadyAsync();
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+
+        // The library re-parents this window into the taskbar, but Windows still lists it in
+        // Alt+Tab (an empty "AiMeter Deskband" entry) unless it is a tool window. The style is
+        // harmless to the re-parented content and matches WidgetWindow/TrayFlyoutWindow.
+        ToolWindowStyle.Apply(this);
     }
 
     protected override void OnClosed(EventArgs e)

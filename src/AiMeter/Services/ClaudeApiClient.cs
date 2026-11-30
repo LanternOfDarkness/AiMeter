@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
+using AiMeter.Interop;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -146,6 +147,8 @@ public class ClaudeApiClient : IClaudeApiClient, IDisposable
             _webView = new WebView2();
             _hostWindow.Content = _webView;
             _hostWindow.Show();
+            // ShowInTaskbar=false alone still lists this window in Alt+Tab; a tool window is excluded.
+            ToolWindowStyle.Apply(_hostWindow);
 
             var userDataFolder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AiMeter", "WebView2");
 
