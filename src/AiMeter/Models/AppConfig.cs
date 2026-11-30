@@ -51,6 +51,14 @@ public partial class AppConfig : ObservableObject
     private double _widgetFontSize = 11;
 
     /// <summary>
+    /// Widget font: "bundled:&lt;family&gt;" for a font shipped inside AiMeter, otherwise an
+    /// installed system family name. Unknown or uninstalled names fall back to Consolas at
+    /// render time.
+    /// </summary>
+    [ObservableProperty]
+    private string _widgetFontFamily = "Consolas";
+
+    /// <summary>
     /// When false, the always-visible % and reset text are hidden in both layouts, leaving
     /// just the label/code and the colored bar; the numbers stay available on hover.
     /// </summary>

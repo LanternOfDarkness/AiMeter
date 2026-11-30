@@ -48,6 +48,9 @@
   <ItemGroup>
     <Resource Include="app.png" />
     <Resource Include="app.ico" />
+    <Resource Include="Fonts\*.ttf" />
+    <None Update="Fonts\UFL.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

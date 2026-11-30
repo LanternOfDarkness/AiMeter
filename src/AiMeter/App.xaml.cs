@@ -38,6 +38,7 @@ public partial class App : Application
                 services.AddSingleton<IProcessLauncher, ProcessLauncher>();
                 services.AddSingleton<IUpdateInstaller, UpdateInstaller>();
                 services.AddSingleton<IUiDispatcher, WpfUiDispatcher>();
+                services.AddSingleton<IFontCatalog, FontCatalog>();
 
                 // Register Managers
                 services.AddSingleton<IProviderManager, ProviderManager>();
