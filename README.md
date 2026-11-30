@@ -123,8 +123,8 @@ sign-in is the exception: it takes effect immediately.
 - **Tray popup**: left-click the tray icon for a compact usage popup with every selected
   metric, a refresh button, a gear that opens Settings, and an update banner when a release is
   available. Right-click keeps the full menu.
-- **Tray-only mode**: hide the floating widget and Deskband from the popup footer or the tray
-  menu; **Show widget** restores whichever layout (Compact, Taskbar or Deskband) was selected.
+- **Tray-only mode**: hide the floating widget and Deskband from the popup footer;
+  **Show widget** restores whichever layout (Compact, Taskbar or Deskband) was selected.
 - **Tray app** with launch at sign-in, adjustable opacity and hover dimming.
 - **Self-update** from GitHub Releases, only after you approve it.
 

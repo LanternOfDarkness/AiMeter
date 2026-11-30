@@ -58,7 +58,7 @@ public sealed class WidgetHostManager : IDisposable
     public void Initialize() => ApplyMode();
 
     /// <summary>
-    /// Tray "Show Widget". Leaving tray-only mode persists the flag first so the config change
+    /// Tray popup "Show Widget". Leaving tray-only mode persists the flag first so the config change
     /// shows or attaches the widget. In Deskband mode the library/taskbar governs visibility
     /// and the attach is asynchronous, so there is no floating window to re-show.
     /// </summary>
@@ -83,7 +83,7 @@ public sealed class WidgetHostManager : IDisposable
         _floating.Activate();
     }
 
-    /// <summary>Tray "Hide Widget": enter tray-only mode and hide the Deskband and floating widget.</summary>
+    /// <summary>Tray popup "Hide Widget": enter tray-only mode and hide the Deskband and floating widget.</summary>
     public void HideWidget()
     {
         var config = _settingsManager.Current;

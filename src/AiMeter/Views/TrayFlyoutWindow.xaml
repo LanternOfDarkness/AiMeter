@@ -39,7 +39,6 @@
                 <Setter Property="Foreground" Value="#CCCCCC" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
                 <Setter Property="FontSize" Value="14" />
                 <Setter Property="Template">
                     <Setter.Value>
@@ -171,8 +170,51 @@
                 </Setter>
             </Style>
 
+            <!-- Thin dark ScrollBar for the metrics list. WPF's default is a ~17px light-gray
+                 bar that reads as a jarring mismatch on the dark flyout; this keeps a subtle
+                 scroll affordance at a fraction of the width. Implicit so the ScrollViewer's
+                 template part picks it up. -->
+            <Style x:Key="FlyoutScrollBarThumb" TargetType="Thumb">
+                <Setter Property="Background" Value="#5A5A60" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Thumb">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="2" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="ScrollBar">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Width" Value="6" />
+                <Setter Property="MinWidth" Value="6" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid>
+                                <Track x:Name="PART_Track" IsDirectionReversed="True" Width="4"
+                                       HorizontalAlignment="Center">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" />
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" />
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Style="{StaticResource FlyoutScrollBarThumb}" />
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <DataTemplate x:Key="FlyoutMetricRow">
-                <Grid Margin="0,0,0,14">
+                <Grid Margin="0,0,0,8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -309,12 +351,19 @@
                     </TextBlock>
                 </StackPanel>
 
-                <Button Grid.Column="1" Content="&#xE72C;" ToolTip="Refresh"
+                <!-- The icon font lives on the glyph only. Putting it on the Button would also
+                     become the ToolTip's font (the ToolTip style mirrors the placement target's
+                     FontFamily), turning "Refresh"/"Settings" into tofu. -->
+                <Button Grid.Column="1" ToolTip="Refresh"
                         Style="{StaticResource FlyoutRefreshButton}"
-                        Command="{Binding RefreshCommand}" />
-                <Button Grid.Column="2" x:Name="GearButton" Content="&#xE713;" ToolTip="Settings"
+                        Command="{Binding RefreshCommand}">
+                    <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons" />
+                </Button>
+                <Button Grid.Column="2" x:Name="GearButton" ToolTip="Settings"
                         Style="{StaticResource FlyoutIconButton}"
-                        Command="{Binding OpenSettingsCommand}" />
+                        Command="{Binding OpenSettingsCommand}">
+                    <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons" />
+                </Button>
             </Grid>
 
             <ScrollViewer Grid.Row="1" MaxHeight="360" Margin="16,0,16,0"
@@ -339,9 +388,9 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <Border Height="56" Margin="0,0,0,10" Background="#12FFFFFF" CornerRadius="6" />
-                        <Border Height="56" Margin="0,0,0,10" Background="#12FFFFFF" CornerRadius="6" />
-                        <Border Height="56" Margin="0,0,0,10" Background="#12FFFFFF" CornerRadius="6" />
+                        <Border Height="56" Margin="0,0,0,8" Background="#12FFFFFF" CornerRadius="6" />
+                        <Border Height="56" Margin="0,0,0,8" Background="#12FFFFFF" CornerRadius="6" />
+                        <Border Height="56" Margin="0,0,0,8" Background="#12FFFFFF" CornerRadius="6" />
                     </StackPanel>
 
                     <StackPanel Margin="0,10,0,16"

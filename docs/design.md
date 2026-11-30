@@ -89,8 +89,6 @@ Context menu:
 
 ``` text
 Update to vX.Y.Z…   (only when available)
-Show Widget
-Hide Widget
 Settings
 Launch at Windows startup
 Check for updates…
@@ -113,8 +111,8 @@ Properties:
 ## Widget Layout
 
 The widget can also be hidden entirely: turning off **Show the widget** (or choosing
-**Hide Widget** from the tray) enters tray-only mode, which hides both the floating widget
-and the Deskband while remembering the selected layout; **Show widget** restores it.
+**Hide widget** in the tray popup footer) enters tray-only mode, which hides both the floating
+widget and the Deskband while remembering the selected layout.
 
 Two layout modes, selected in Settings (or via the widget's own toggle button/context menu):
 

@@ -239,9 +239,7 @@
                                 <Button Content="Run setup again"
                                         Command="{Binding RunSetupAgainCommand}"
                                         CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                        Width="150" Height="30" HorizontalAlignment="Left" Margin="0,14,0,0"
-                                        Background="#5B5B5B" Foreground="White" FontWeight="SemiBold"
-                                        BorderThickness="0" Cursor="Hand" />
+                                        Width="150" Height="30" HorizontalAlignment="Left" Margin="0,14,0,0" />
                                 <TextBlock Text="Reopens the first-launch setup wizard with your current choices."
                                            Style="{StaticResource HintText}" Margin="0,4,0,0" />
                             </StackPanel>
@@ -311,13 +309,9 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <Button Content="Check now" Command="{Binding Updates.CheckNowCommand}"
                                             IsEnabled="{Binding Updates.CanCheckNow}"
-                                            Width="110" Height="30" Margin="0,0,8,0"
-                                            Background="#5B5B5B" Foreground="White" FontWeight="SemiBold"
-                                            BorderThickness="0" Cursor="Hand" />
+                                            Width="110" Height="30" Margin="0,0,8,0" />
                                     <Button Content="Open update" Command="{Binding ShowUpdateWindowCommand}"
-                                            Width="130" Height="30"
-                                            Background="#2ECC71" Foreground="White" FontWeight="Bold"
-                                            BorderThickness="0" Cursor="Hand"
+                                            Width="130" Height="30" Background="#2ECC71" FontWeight="Bold"
                                             Visibility="{Binding Updates.HasAvailableUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 </StackPanel>
                             </StackPanel>
@@ -332,8 +326,7 @@
                                         <DataTemplate>
                                             <StackPanel Margin="0,0,0,12">
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                                    <Button Content="{Binding ButtonText}" Command="{Binding ActionCommand}" Width="150" Height="30" HorizontalAlignment="Left"
-                                                            Background="#5B5B5B" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                                                    <Button Content="{Binding ButtonText}" Command="{Binding ActionCommand}" Width="150" Height="30" HorizontalAlignment="Left" />
                                                     <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusColor}" VerticalAlignment="Center" Margin="15,0,0,0" FontWeight="Medium" />
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding HintText}" Style="{StaticResource HintText}" />
@@ -349,9 +342,7 @@
                                 <TextBlock Text="DIAGNOSTICS" Style="{StaticResource SectionHeader}" />
                                 <Button Content="Open logs folder"
                                         Command="{Binding OpenLogsFolderCommand}"
-                                        Width="150" Height="30" HorizontalAlignment="Left"
-                                        Background="#5B5B5B" Foreground="White" FontWeight="SemiBold"
-                                        BorderThickness="0" Cursor="Hand" />
+                                        Width="150" Height="30" HorizontalAlignment="Left" />
                                 <TextBlock Text="{Binding LogsFolderPath}" Style="{StaticResource HintText}" />
                             </StackPanel>
                         </Border>
@@ -372,12 +363,10 @@
                            Visibility="{Binding HasChanges, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Cancel" Command="{Binding CancelCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                            Width="100" Height="32" Margin="0,0,8,0" Background="#5B5B5B" Foreground="White"
-                            FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                            Width="100" Height="32" Margin="0,0,8,0" />
                     <Button Content="Save" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
                             IsEnabled="{Binding HasChanges}"
-                            Width="100" Height="32" Background="#2ECC71" Foreground="White" FontWeight="Bold"
-                            BorderThickness="0" Cursor="Hand" />
+                            Width="100" Height="32" Background="#2ECC71" FontWeight="Bold" />
                 </StackPanel>
             </Grid>
 
@@ -391,14 +380,11 @@
                     <TextBlock Grid.Column="0" Text="You have unsaved changes." Foreground="White" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Content="Keep editing" Command="{Binding KeepEditingCommand}"
-                                Height="30" Margin="0,0,8,0" Padding="10,0" Background="#5B5B5B" Foreground="White"
-                                FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                                Height="30" Margin="0,0,8,0" Padding="10,0" />
                         <Button Content="Discard" Command="{Binding DiscardCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                Height="30" Margin="0,0,8,0" Padding="10,0" Background="#C0392B" Foreground="White"
-                                FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" />
+                                Height="30" Margin="0,0,8,0" Padding="10,0" Background="#C0392B" />
                         <Button Content="Save" Command="{Binding SaveCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}"
-                                Height="30" Padding="10,0" Background="#2ECC71" Foreground="White"
-                                FontWeight="Bold" BorderThickness="0" Cursor="Hand" />
+                                Height="30" Padding="10,0" Background="#2ECC71" FontWeight="Bold" />
                     </StackPanel>
                 </Grid>
             </Border>

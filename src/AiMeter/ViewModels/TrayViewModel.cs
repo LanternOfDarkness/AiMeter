@@ -86,20 +86,6 @@ public partial class TrayViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ShowWidget()
-    {
-        if (_onboarding.TryActivate()) return;
-
-        // Delegated to the host manager: in Deskband mode there is no floating window to
-        // re-show (the taskbar/library owns visibility), so this is intentionally a no-op.
-        _widgetHost.ShowWidget();
-    }
-
-    /// <summary>Context-menu Hide Widget: enters tray-only mode.</summary>
-    [RelayCommand]
-    private void HideWidget() => _widgetHost.HideWidget();
-
-    [RelayCommand]
     private void ShowSettings()
     {
         if (_onboarding.TryActivate()) return;

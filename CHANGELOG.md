@@ -21,11 +21,13 @@ All notable changes to AiMeter are documented in this file.
 - **Tray usage popup** — a single left click on the tray icon opens a compact popup with
   every selected metric, remaining values and reset times, stale markers, a refresh button,
   a gear that opens Settings, and an update banner when a newer release is available.
-- **Tray-only mode** — the new **Show the widget** setting (and the popup/menu **Hide
-  Widget** command) hides the floating widget and the Deskband so the tray popup is the only
-  usage surface. **Show widget** restores the selected layout.
+- **Tray-only mode** — the new **Show the widget** setting (and the popup footer's **Hide
+  widget** action) hides the floating widget and the Deskband so the tray popup is the only
+  usage surface. The popup's **Show widget** action restores the selected layout.
 
 ### Changed
+- **Tray menu trimmed** — the tray icon's right-click menu no longer offers **Show Widget**
+  or **Hide Widget**; use the popup footer or **Settings → Show the widget** instead.
 - **Double click removed** — the tray icon's single left click now toggles the usage popup;
   Settings is reached through its gear or the context menu.
 - **Deskband on a vertical taskbar** — Deskband is no longer disabled when the primary taskbar
@@ -39,6 +41,14 @@ All notable changes to AiMeter are documented in this file.
 ### Fixed
 - **Abandoned settings no longer become permanent** — closing Settings without saving no
   longer leaves preview values in memory for the next unrelated save to write.
+- **Tray popup tooltips no longer show tofu** — the Refresh and Settings tooltips inherited
+  the button's Segoe Fluent Icons font, so their labels rendered as empty boxes. The icon
+  font now applies to the glyphs only, and the tooltips use the popup's UI font.
+- **Buttons stayed light-themed in places** — the buttons rode on WPF's default chrome,
+  which ignores the custom background when disabled (a disabled **Save** turned into a pale,
+  low-contrast box) and paints default light chrome when a button sets no background
+  (**Use this copy**). One shared dark button style now covers Settings, Onboarding and the
+  Update window, with hover, pressed and disabled states that stay in the dark theme.
 
 ## [2.2.0] - 2026-11-30
 

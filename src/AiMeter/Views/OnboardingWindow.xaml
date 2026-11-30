@@ -34,31 +34,21 @@
                 </Style.Triggers>
             </Style>
 
-            <Style x:Key="PrimaryButton" TargetType="Button">
+            <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                 <Setter Property="Height" Value="34" />
                 <Setter Property="Padding" Value="18,0" />
                 <Setter Property="Background" Value="#7C6CFF" />
-                <Setter Property="Foreground" Value="White" />
                 <Setter Property="FontWeight" Value="Bold" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Cursor" Value="Hand" />
             </Style>
 
-            <Style x:Key="SecondaryButton" TargetType="Button">
+            <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                 <Setter Property="Height" Value="34" />
                 <Setter Property="Padding" Value="14,0" />
-                <Setter Property="Background" Value="#5B5B5B" />
-                <Setter Property="Foreground" Value="White" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Cursor" Value="Hand" />
             </Style>
 
-            <Style x:Key="LinkButton" TargetType="Button">
+            <Style x:Key="LinkButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Foreground" Value="#9A9AA0" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Padding" Value="4,0" />
             </Style>
 
@@ -89,9 +79,7 @@
                                             <TextBlock Text="{Binding HintText}" Style="{StaticResource HintText}" Margin="0,3,0,8" />
                                             <StackPanel Orientation="Horizontal">
                                                 <Button Content="{Binding ButtonText}" Command="{Binding ActionCommand}"
-                                                        Width="150" Height="30" HorizontalAlignment="Left"
-                                                        Background="#5B5B5B" Foreground="White" FontWeight="SemiBold"
-                                                        BorderThickness="0" Cursor="Hand" />
+                                                        Width="150" Height="30" HorizontalAlignment="Left" />
                                                 <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusColor}"
                                                            VerticalAlignment="Center" Margin="15,0,0,0" FontWeight="Medium" />
                                             </StackPanel>
