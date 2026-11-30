@@ -36,7 +36,7 @@ public class SettingsViewModelResyncTests
             .With(typeof(IMistralSession), mistralSession);
         updates ??= new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher());
         return new SettingsViewModel(settings, manager, startup, sp, updates,
-            availability ?? new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
+            availability ?? new DeskbandAvailability(settings));
     }
 
     [Fact]
@@ -94,17 +94,15 @@ public class SettingsViewModelResyncTests
     {
         var settings = new FakeSettingsManager();
         var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
-        var availability = new DeskbandAvailability(new FakeTaskbarEdgeService(), settings);
+        var availability = new DeskbandAvailability(settings);
         var vm = BuildVm(settings, manager, new FakeStartupManager(), availability: availability);
         var changed = new List<string?>();
         vm.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
-        vm.IsDeskbandEdgeBlocked.Should().BeFalse();
 
         availability.MarkUnavailable();
 
         changed.Should().Contain(nameof(SettingsViewModel.IsDeskbandAvailable));
         changed.Should().Contain(nameof(SettingsViewModel.IsDeskbandLatched));
-        vm.IsDeskbandEdgeBlocked.Should().BeFalse("a latched deskband shows the attach-failure hint instead");
     }
 
     [Fact]

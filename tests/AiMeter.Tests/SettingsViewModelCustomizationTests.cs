@@ -28,7 +28,7 @@ public class SettingsViewModelCustomizationTests
             .With(typeof(IMistralSession), new FakeMistralSession());
         return new(settings, manager, new FakeStartupManager(), services,
             new UpdateViewModel(new FakeUpdateManager(), new FakeUiDispatcher(), new FakeProcessLauncher()),
-            new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
+            new DeskbandAvailability(settings));
     }
 
     [Fact]

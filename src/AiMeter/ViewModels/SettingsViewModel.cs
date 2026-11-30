@@ -46,8 +46,8 @@ public partial class SettingsViewModel : ObservableObject
     public bool IsDeskbandSupported => Config.IsDeskbandSupported;
 
     /// <summary>
-    /// Whether Deskband can be entered now: the OS supports it, the primary taskbar is at the
-    /// bottom of the screen (where a deskband can attach) and no attach failed this session.
+    /// Whether Deskband can be entered now: the OS supports it and no attach failed this
+    /// session.
     /// </summary>
     public bool IsDeskbandAvailable => _deskbandAvailability.IsAvailable;
 
@@ -55,12 +55,6 @@ public partial class SettingsViewModel : ObservableObject
     /// True once a deskband attach failed this session; Deskband is not retried until restart.
     /// </summary>
     public bool IsDeskbandLatched => _deskbandAvailability.IsLatched;
-
-    /// <summary>
-    /// True only when the OS supports Deskband, no attach has failed, and the primary taskbar
-    /// isn't at the bottom, which is what the "Requires the taskbar at the bottom" hint explains.
-    /// </summary>
-    public bool IsDeskbandEdgeBlocked => Config.IsDeskbandSupported && !IsDeskbandLatched && !IsDeskbandAvailable;
 
     public ObservableCollection<MetricOption> MetricOptions { get; } = new();
 
@@ -134,7 +128,6 @@ public partial class SettingsViewModel : ObservableObject
         _deskbandAvailability.Changed += (s, e) =>
         {
             OnPropertyChanged(nameof(IsDeskbandAvailable));
-            OnPropertyChanged(nameof(IsDeskbandEdgeBlocked));
             OnPropertyChanged(nameof(IsDeskbandLatched));
         };
 

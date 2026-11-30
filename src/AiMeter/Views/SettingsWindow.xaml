@@ -96,8 +96,6 @@
                                 </StackPanel>
                                 <TextBlock Text="Deskband mode requires Windows 11 24H2 (build 26100) or later." Style="{StaticResource HintText}"
                                            Visibility="{Binding IsDeskbandSupported, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                <TextBlock Text="Requires the taskbar at the bottom of the screen." Style="{StaticResource HintText}"
-                                           Visibility="{Binding IsDeskbandEdgeBlocked, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <TextBlock Text="Deskband couldn't attach to the taskbar. AiMeter will try again on the next start." Style="{StaticResource HintText}"
                                            Visibility="{Binding IsDeskbandLatched, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             </StackPanel>

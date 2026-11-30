@@ -73,6 +73,13 @@ public partial class AppConfig : ObservableObject
     [ObservableProperty]
     private BarColorMode _barColorMode = BarColorMode.Threshold;
 
+    /// <summary>
+    /// Axis of the metric bars. Auto (the default, and what an absent saved value becomes)
+    /// follows the taskbar; Horizontal / Vertical force the axis in every layout mode.
+    /// </summary>
+    [ObservableProperty]
+    private BarOrientation _barOrientation = BarOrientation.Auto;
+
     [ObservableProperty]
     [property: RuntimeState]
     private double? _widgetLeft;

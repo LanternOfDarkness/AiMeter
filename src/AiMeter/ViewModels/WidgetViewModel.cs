@@ -65,6 +65,12 @@ public partial class WidgetViewModel : ObservableObject
     [ObservableProperty]
     private WidgetLayoutMode _effectiveLayoutMode;
 
+    /// <summary>
+    /// True when the metric bars fill vertically: the configured orientation resolved against
+    /// the live layout mode and taskbar edge (see <see cref="ResolveBarVertical"/>).
+    /// </summary>
+    public bool IsBarVertical => ResolveBarVertical(Config.BarOrientation, EffectiveLayoutMode, TaskbarEdge);
+
     [ObservableProperty]
     private DateTime _now = DateTime.Now;
 
@@ -116,6 +122,11 @@ public partial class WidgetViewModel : ObservableObject
                 OnPropertyChanged(nameof(CompactColumnMaxHeight));
                 OnPropertyChanged(nameof(DeskbandColumnMaxHeight));
             }
+
+            if (e.PropertyName == nameof(AppConfig.BarOrientation))
+            {
+                OnPropertyChanged(nameof(IsBarVertical));
+            }
         };
 
         // Ticks independently of provider polling so reset countdowns stay live.
@@ -154,17 +165,32 @@ public partial class WidgetViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Whether Deskband mode can be entered now: the OS must be able to host it, the primary
-    /// taskbar (the one a deskband attaches to) must be at the bottom of the screen, and no
-    /// attach may have failed this session.
+    /// Whether Deskband mode can be entered now: the OS must be able to host it and no attach
+    /// may have failed this session. The taskbar edge is deliberately not a gate - the 10 s
+    /// attach timeout plus latch is the real guard, so a vertical taskbar can host it too.
     /// </summary>
-    public static bool IsDeskbandAvailable(bool osSupported, Models.TaskbarEdge primaryEdge, bool latched) =>
-        osSupported && primaryEdge == Models.TaskbarEdge.Bottom && !latched;
+    public static bool IsDeskbandAvailable(bool osSupported, bool latched) => osSupported && !latched;
+
+    /// <summary>
+    /// Whether the metric bars fill vertically. Horizontal / Vertical force the axis in every
+    /// mode; Auto keeps the per-mode geometry: Taskbar mode follows its dock (vertical columns
+    /// on a bottom/top taskbar), Compact and Deskband align the bars with the taskbar axis
+    /// (vertical bars when it is docked left or right).
+    /// </summary>
+    public static bool ResolveBarVertical(BarOrientation setting, WidgetLayoutMode mode, TaskbarEdge edge) =>
+        setting switch
+        {
+            BarOrientation.Horizontal => false,
+            BarOrientation.Vertical => true,
+            _ => mode == WidgetLayoutMode.Taskbar
+                ? edge is TaskbarEdge.Bottom or TaskbarEdge.Top
+                : edge is TaskbarEdge.Left or TaskbarEdge.Right,
+        };
 
     /// <summary>
     /// Cycles the layout modes in order <c>Compact → Taskbar → (Deskband) → Compact</c>.
-    /// Deskband is skipped when it isn't available (OS can't host it, or the primary taskbar
-    /// isn't at the bottom), so such a machine alternates Compact/Taskbar exactly as before.
+    /// Deskband is skipped when it isn't available (OS can't host it, or an attach already
+    /// failed this session), so such a machine alternates Compact/Taskbar exactly as before.
     /// </summary>
     public static WidgetLayoutMode NextLayoutMode(WidgetLayoutMode current, bool deskbandSupported) => current switch
     {
@@ -184,8 +210,15 @@ public partial class WidgetViewModel : ObservableObject
     /// <summary>True when the taskbar is docked to the left or right screen edge.</summary>
     public bool IsVerticalTaskbar => TaskbarEdge is Models.TaskbarEdge.Left or Models.TaskbarEdge.Right;
 
-    /// <summary>Relays the derived vertical-dock flag whenever the edge changes.</summary>
-    partial void OnTaskbarEdgeChanged(Models.TaskbarEdge value) => OnPropertyChanged(nameof(IsVerticalTaskbar));
+    /// <summary>Relays the derived orientation flags whenever the edge changes.</summary>
+    partial void OnTaskbarEdgeChanged(Models.TaskbarEdge value)
+    {
+        OnPropertyChanged(nameof(IsVerticalTaskbar));
+        OnPropertyChanged(nameof(IsBarVertical));
+    }
+
+    /// <summary>Relays the resolved orientation whenever the effective mode changes.</summary>
+    partial void OnEffectiveLayoutModeChanged(WidgetLayoutMode value) => OnPropertyChanged(nameof(IsBarVertical));
 
     /// <summary>
     /// Decides which saved-position field to write: Taskbar mode saves only the coordinate

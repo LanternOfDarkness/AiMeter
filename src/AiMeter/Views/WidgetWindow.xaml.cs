@@ -331,6 +331,7 @@ public partial class WidgetWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        RefreshTaskbarEdge();
         ApplyModeBehavior();
         ApplyInitialPosition();
         ApplyOpacity();
@@ -407,9 +408,19 @@ public partial class WidgetWindow : Window
         KeepOnScreen();
     }
 
-    /// <summary>Reads the taskbar edge for the widget's current monitor into the view model.</summary>
+    /// <summary>
+    /// Reads the taskbar edge into the view model: the primary taskbar's edge while the
+    /// deskband is docked (it lives on the primary taskbar), otherwise the edge for the
+    /// floating window's current monitor.
+    /// </summary>
     private void RefreshTaskbarEdge()
     {
+        if (_viewModel.EffectiveLayoutMode == WidgetLayoutMode.Deskband)
+        {
+            _viewModel.TaskbarEdge = _edgeService.PrimaryEdge;
+            return;
+        }
+
         var (monitor, work) = GetMonitorAndWorkBoundsForWindow();
         _viewModel.TaskbarEdge = _edgeService.DetectForMonitor(monitor, work).Edge;
     }
@@ -714,6 +725,9 @@ public partial class WidgetWindow : Window
         {
             var previous = _lastEffectiveMode;
             _lastEffectiveMode = _viewModel.EffectiveLayoutMode;
+            // Deskband reads the primary taskbar's edge; the floating window may never have
+            // loaded in that mode, so the resolved orientation must not rely on a stale edge.
+            RefreshTaskbarEdge();
             ApplyModeBehavior();
             if (previous == WidgetLayoutMode.Deskband && _lastEffectiveMode == WidgetLayoutMode.Taskbar)
             {

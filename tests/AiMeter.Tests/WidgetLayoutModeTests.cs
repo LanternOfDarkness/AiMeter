@@ -39,41 +39,20 @@ public class WidgetLayoutModeTests
             .Should().Be(WidgetLayoutMode.Compact);
     }
 
-    [Fact]
-    public void IsDeskbandAvailable_true_when_os_supported_and_primary_edge_is_bottom()
-    {
-        WidgetViewModel.IsDeskbandAvailable(osSupported: true, TaskbarEdge.Bottom, latched: false)
-            .Should().BeTrue();
-    }
-
     [Theory]
-    [InlineData(TaskbarEdge.Left)]
-    [InlineData(TaskbarEdge.Top)]
-    [InlineData(TaskbarEdge.Right)]
-    public void IsDeskbandAvailable_false_when_os_supported_but_primary_edge_is_not_bottom(TaskbarEdge edge)
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    public void IsDeskbandAvailable_gates_on_os_support_and_latch(bool osSupported, bool latched, bool expected)
     {
-        WidgetViewModel.IsDeskbandAvailable(osSupported: true, edge, latched: false)
-            .Should().BeFalse();
-    }
-
-    [Fact]
-    public void IsDeskbandAvailable_false_when_os_unsupported_even_at_bottom()
-    {
-        WidgetViewModel.IsDeskbandAvailable(osSupported: false, TaskbarEdge.Bottom, latched: false)
-            .Should().BeFalse();
-    }
-
-    [Fact]
-    public void IsDeskbandAvailable_false_when_latched_even_at_bottom()
-    {
-        WidgetViewModel.IsDeskbandAvailable(osSupported: true, TaskbarEdge.Bottom, latched: true)
-            .Should().BeFalse();
+        WidgetViewModel.IsDeskbandAvailable(osSupported, latched).Should().Be(expected);
     }
 
     [Fact]
     public void NextLayoutMode_cycles_Taskbar_to_Compact_when_deskband_is_latched()
     {
-        var available = WidgetViewModel.IsDeskbandAvailable(osSupported: true, TaskbarEdge.Bottom, latched: true);
+        var available = WidgetViewModel.IsDeskbandAvailable(osSupported: true, latched: true);
 
         WidgetViewModel.NextLayoutMode(WidgetLayoutMode.Taskbar, available)
             .Should().Be(WidgetLayoutMode.Compact);

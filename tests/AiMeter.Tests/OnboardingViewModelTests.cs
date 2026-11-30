@@ -24,7 +24,7 @@ public class OnboardingViewModelTests
             .With(typeof(IMistralSession), new FakeMistralSession());
         var vm = new OnboardingViewModel(settings, manager, services, startup ?? new FakeStartupManager(),
             null!, timeProvider ?? new FakeTimeProvider(),
-            new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
+            new DeskbandAvailability(settings));
         vm.AttachOwner(null);
         return vm;
     }

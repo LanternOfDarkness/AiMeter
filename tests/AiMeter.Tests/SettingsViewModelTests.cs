@@ -39,7 +39,7 @@ public sealed class SettingsViewModelTests : IDisposable
             .With(typeof(IOpenCodeSession), new FakeOpenCodeSession())
             .With(typeof(IMistralSession), new FakeMistralSession());
         return new SettingsViewModel(settings, manager, startup, services, updates,
-            new DeskbandAvailability(new FakeTaskbarEdgeService(), settings));
+            new DeskbandAvailability(settings));
     }
 
     [Fact]
