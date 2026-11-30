@@ -144,6 +144,11 @@ public partial class WidgetWindow : Window
     private static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
+
+    private const uint GW_HWNDPREV = 3;
+
+    [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
@@ -209,13 +214,18 @@ public partial class WidgetWindow : Window
     {
         if (msg == WM_WINDOWPOSCHANGING)
         {
+            var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
+
+            // Z-order-neutral updates (activation state changes and the like) must stay
+            // z-order-neutral: forcing this layered window back to the front of the topmost
+            // band on each one is what makes the widget blink when the taskbar takes focus.
+            if ((pos.flags & SWP_NOZORDER) != 0) return IntPtr.Zero;
+
             // When the user has turned off "show over fullscreen", yield to a fullscreen app
             // (a game etc.) instead of forcing ourselves back above its own topmost surface.
             if (_viewModel.Config.ShowOverFullscreen || !IsForegroundWindowFullscreen())
             {
-                var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
                 pos.hwndInsertAfter = HWND_TOPMOST;
-                pos.flags &= ~SWP_NOZORDER;
                 Marshal.StructureToPtr(pos, lParam, true);
             }
         }
@@ -261,6 +271,11 @@ public partial class WidgetWindow : Window
 
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return;
+
+        // Already the front of the z-order: a TOPMOST assert would be a redundant reorder of
+        // this layered window (visible as a blink), and Explorer can only push us below with a
+        // genuine z-order change, which the WM_WINDOWPOSCHANGING guard intercepts anyway.
+        if (GetWindow(hwnd, GW_HWNDPREV) == IntPtr.Zero) return;
 
         // Push back to the top of the z-order without activating (so we never steal focus
         // from whatever the user just clicked, including the taskbar).
