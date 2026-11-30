@@ -65,7 +65,7 @@ public class OnboardingViewModelTests
     }
 
     [Fact]
-    public void Skip_moves_to_the_customize_step()
+    public void Skip_moves_to_the_choose_bars_step()
     {
         var settings = new FakeSettingsManager();
         var vm = BuildVm(settings, EmptyManager(settings), new FakeClaudeSession());
@@ -74,7 +74,7 @@ public class OnboardingViewModelTests
         vm.SkipSignInCommand.Execute(null);
 
         vm.CurrentIndex.Should().Be(2);
-        vm.CurrentStep.Should().BeOfType<OnboardingCustomizeStep>();
+        vm.CurrentStep.Should().BeOfType<OnboardingRenameStep>();
         vm.SignIn.Skipped.Should().BeTrue();
     }
 
@@ -144,9 +144,8 @@ public class OnboardingViewModelTests
 
         vm.NextCommand.Execute(null);
         vm.NextCommand.Execute(null);
-        vm.NextCommand.Execute(null);
 
-        vm.CurrentIndex.Should().Be(3);
+        vm.CurrentIndex.Should().Be(2);
         vm.CurrentStep.Should().BeOfType<OnboardingRenameStep>();
         var rename = vm.Rename;
         rename.IsWaiting.Should().BeTrue();
@@ -174,7 +173,6 @@ public class OnboardingViewModelTests
         await manager.RefreshAsync();
         var vm = BuildVm(settings, manager, new FakeClaudeSession { HasSession = true });
 
-        vm.NextCommand.Execute(null);
         vm.NextCommand.Execute(null);
         vm.NextCommand.Execute(null);
 

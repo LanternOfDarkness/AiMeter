@@ -110,7 +110,7 @@ public sealed partial class OnboardingCustomizeStep : OnboardingStepViewModel
 
     public OnboardingCustomizeStep(AppConfig config, IStartupManager startupManager,
         IDeskbandAvailability deskbandAvailability)
-        : base(3, "Customize")
+        : base(4, "Customize")
     {
         Config = config;
         _startupManager = startupManager;
@@ -147,7 +147,7 @@ public sealed partial class OnboardingRenameStep : OnboardingStepViewModel, IDis
 
     public OnboardingRenameStep(ISettingsManager settingsManager, IProviderManager providerManager,
         TimeProvider timeProvider, Func<bool> isSignedIn)
-        : base(4, "Rename bars")
+        : base(3, "Choose bars")
     {
         _settingsManager = settingsManager;
         _providerManager = providerManager;
@@ -378,8 +378,8 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
         {
             new OnboardingStartStep(),
             _signIn,
-            _customize,
             _rename,
+            _customize,
         };
 
         _signIn.PropertyChanged += (_, e) =>
@@ -449,11 +449,14 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
 
         if (value == 2)
         {
+            // The widget previews the bar choices live while they are made on this step and
+            // stays up through the Customize step that follows.
             EnsureWidgetHostInitialized();
+            _rename.Activate();
         }
         else if (value == 3)
         {
-            _rename.Activate();
+            EnsureWidgetHostInitialized();
         }
     }
 

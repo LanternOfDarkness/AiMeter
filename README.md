@@ -49,11 +49,11 @@ The first launch opens a four-step setup wizard:
 1. **Start** — what AiMeter does, and the **Get started** button.
 2. **Sign in** — log into Claude and/or OpenCode, or add a Mistral API key. Only the
    providers you use need a sign-in; **Skip for now** is available too.
-3. **Customize** — pick Compact, Taskbar or Deskband, choose a colour style, and decide
-   whether AiMeter launches with Windows. The real widget appears here and previews each
-   choice immediately.
-4. **Rename bars** — tick the metrics you want, rename them and give them colours. The
+3. **Choose bars** — tick the metrics you want, rename them and give them colours. The
    current remaining value is shown next to each bar while you rename it.
+4. **Customize** — pick Compact, Taskbar or Deskband, choose a colour style, set the widget
+   and background opacity, and decide whether AiMeter launches with Windows. The real
+   widget previews each choice immediately.
 
 **Finish** saves everything, hides the wizard and leaves AiMeter in the tray; a tray tip
 points to the icon. Closing the window does the same, keeping the choices made so far.
