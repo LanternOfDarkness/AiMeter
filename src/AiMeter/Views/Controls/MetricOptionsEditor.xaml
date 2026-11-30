@@ -6,6 +6,30 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Styles/SettingsStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Live value of a metric, sitting at the end of the row's first line (mockup B .val). -->
+            <Style x:Key="MetricValueText" TargetType="TextBlock" BasedOn="{StaticResource RowHint}">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextWrapping" Value="NoWrap" />
+                <Setter Property="Margin" Value="12,0,0,0" />
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding HasCurrentValue}" Value="True" />
+                            <Condition Binding="{Binding ShowValues, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Visibility" Value="Visible" />
+                    </MultiDataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- "Label" / "Color" captions of the row's second line. -->
+            <Style x:Key="MetricFieldLabel" TargetType="TextBlock" BasedOn="{StaticResource RowHint}">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextWrapping" Value="NoWrap" />
+                <Setter Property="Margin" Value="0,0,6,0" />
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -13,47 +37,50 @@
         <ItemsControl ItemsSource="{Binding ItemsSource, RelativeSource={RelativeSource AncestorType=UserControl}}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <StackPanel Margin="0,0,0,10">
-                        <StackPanel Orientation="Horizontal">
-                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" />
-                            <TextBlock Text="{Binding CurrentValueText}" Foreground="#AAAAAA" FontSize="11"
-                                       VerticalAlignment="Center" Margin="10,0,0,0">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding HasCurrentValue}" Value="True" />
-                                                    <Condition Binding="{Binding ShowValues, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </MultiDataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                    <Border Style="{StaticResource SettingRow}" Margin="-10,0">
+                        <StackPanel>
+                            <!-- Line 1: switch + name + live value. -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ToggleButton Grid.Column="0" Style="{StaticResource SwitchToggle}"
+                                              IsChecked="{Binding IsSelected}" ToolTip="{Binding Name}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                           Style="{StaticResource RowLabel}" Margin="12,0,0,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding CurrentValueText}"
+                                           Style="{StaticResource MetricValueText}" />
+                            </Grid>
+
+                            <!-- Line 2: custom label, color swatch and color picker. -->
+                            <StackPanel Orientation="Horizontal" Margin="52,8,0,0">
+                                <TextBlock Text="Label" Style="{StaticResource MetricFieldLabel}" />
+                                <TextBox Text="{Binding CustomLabel, UpdateSourceTrigger=PropertyChanged}"
+                                         Width="120" VerticalAlignment="Center" />
+                                <TextBlock Text="Color" Style="{StaticResource MetricFieldLabel}" Margin="14,0,6,0" />
+                                <Border Width="14" Height="14" CornerRadius="4" Margin="0,0,8,0"
+                                        VerticalAlignment="Center"
+                                        BorderBrush="#55FFFFFF" BorderThickness="1"
+                                        Background="{Binding CustomColor, TargetNullValue=Transparent, FallbackValue=Transparent}" />
+                                <ComboBox Width="120" VerticalAlignment="Center"
+                                          ItemsSource="{Binding ColorPresets, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                          SelectedValuePath="Value" SelectedValue="{Binding CustomColor}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="12" Height="12" CornerRadius="2" Margin="0,0,6,0"
+                                                        BorderBrush="#55FFFFFF" BorderThickness="1"
+                                                        Background="{Binding Value, TargetNullValue=Transparent}" />
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="20,4,0,0">
-                            <TextBlock Text="Label:" Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBox Text="{Binding CustomLabel, UpdateSourceTrigger=PropertyChanged}" Width="120" VerticalAlignment="Center" />
-                            <TextBlock Text="Color:" Foreground="#AAAAAA" FontSize="11" VerticalAlignment="Center" Margin="14,0,6,0" />
-                            <ComboBox Width="120" VerticalAlignment="Center"
-                                      ItemsSource="{Binding ColorPresets, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                      SelectedValuePath="Value" SelectedValue="{Binding CustomColor}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Width="12" Height="12" CornerRadius="2" Margin="0,0,6,0"
-                                                    BorderBrush="#55FFFFFF" BorderThickness="1"
-                                                    Background="{Binding Value, TargetNullValue=Transparent}" />
-                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-                    </StackPanel>
+                    </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
