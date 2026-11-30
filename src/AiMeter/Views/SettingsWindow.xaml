@@ -146,6 +146,11 @@
                                 </StackPanel>
                                 <TextBlock Text="Auto follows the taskbar: vertical bars when it's docked to the left or right, matching each layout's dock. Horizontal and Vertical force the axis everywhere; in Taskbar mode the docked window keeps the taskbar's shape, so an orientation forced against it can clip."
                                            Style="{StaticResource HintText}" />
+
+                                <CheckBox Content="Show the widget" IsChecked="{Binding Config.WidgetVisible}"
+                                          Margin="0,12,0,4" />
+                                <TextBlock Text="Turn off for tray-only mode: left-click the tray icon to see usage. The layout above applies when the widget is shown."
+                                           Style="{StaticResource HintText}" />
                             </StackPanel>
                         </Border>
 

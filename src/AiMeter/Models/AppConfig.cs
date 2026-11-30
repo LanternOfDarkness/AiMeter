@@ -147,6 +147,13 @@ public partial class AppConfig : ObservableObject
     private WidgetLayoutMode _widgetLayoutMode = WidgetLayoutMode.Compact;
 
     /// <summary>
+    /// False is tray-only mode: neither the floating widget nor the Deskband is shown. The
+    /// selected <see cref="WidgetLayoutMode"/> is kept so showing the widget restores it.
+    /// </summary>
+    [ObservableProperty]
+    private bool _widgetVisible = true;
+
+    /// <summary>
     /// True on Windows 11 24H2 (build 26100)+, where Deskband11Lib can host content in the
     /// taskbar. Not serialized - it's a runtime capability probe, not a user setting.
     /// </summary>

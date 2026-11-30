@@ -58,11 +58,19 @@ public sealed class WidgetHostManager : IDisposable
     public void Initialize() => ApplyMode();
 
     /// <summary>
-    /// Tray "Show Widget". In Deskband mode the library/taskbar governs visibility, so there
-    /// is no floating window to re-show and this is intentionally a no-op.
+    /// Tray "Show Widget". Leaving tray-only mode persists the flag first so the config change
+    /// shows or attaches the widget. In Deskband mode the library/taskbar governs visibility
+    /// and the attach is asynchronous, so there is no floating window to re-show.
     /// </summary>
     public void ShowWidget()
     {
+        var config = _settingsManager.Current;
+        if (!config.WidgetVisible)
+        {
+            config.WidgetVisible = true;
+            _settingsManager.Save();
+        }
+
         if (EffectiveMode() == WidgetLayoutMode.Deskband) return;
 
         // Re-showing from the tray is intentional, so clear any prior user-hide.
@@ -75,9 +83,20 @@ public sealed class WidgetHostManager : IDisposable
         _floating.Activate();
     }
 
+    /// <summary>Tray "Hide Widget": enter tray-only mode and hide the Deskband and floating widget.</summary>
+    public void HideWidget()
+    {
+        var config = _settingsManager.Current;
+        if (!config.WidgetVisible) return;
+
+        config.WidgetVisible = false;
+        _settingsManager.Save();
+    }
+
     private void OnConfigChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(AppConfig.WidgetLayoutMode))
+        if (e.PropertyName == nameof(AppConfig.WidgetLayoutMode) ||
+            e.PropertyName == nameof(AppConfig.WidgetVisible))
         {
             ApplyMode();
         }
@@ -154,9 +173,19 @@ public sealed class WidgetHostManager : IDisposable
     /// <summary>One switch pass: create/dispose the deskband and show/hide the floating window.</summary>
     private async Task ApplyModeOnceAsync()
     {
+        var config = _settingsManager.Current;
         var effective = EffectiveMode();
         _viewModel.EffectiveLayoutMode = effective;
-        if (effective == WidgetLayoutMode.Deskband)
+
+        // Tray-only mode hides both representations, before any attach or show.
+        if (!config.WidgetVisible)
+        {
+            DisposeDeskband();
+            _floating.HideByUser();
+            return;
+        }
+
+        if (WidgetPresentation.ShouldAttachDeskband(effective, config.WidgetVisible))
         {
             // Hide through HideByUser so the floating window's self-heal timer doesn't
             // resurrect it while the deskband host is the visible representation.
@@ -169,10 +198,20 @@ public sealed class WidgetHostManager : IDisposable
                 await TryCreateAndAttachDeskbandAsync();
                 effective = EffectiveMode();
                 _viewModel.EffectiveLayoutMode = effective;
+
+                // A hide can arrive while the attach is in flight (up to 10 s); the newly
+                // shown deskband or fallback floating window must not survive it.
+                config = _settingsManager.Current;
+                if (!config.WidgetVisible)
+                {
+                    DisposeDeskband();
+                    _floating.HideByUser();
+                    return;
+                }
             }
         }
 
-        if (effective != WidgetLayoutMode.Deskband)
+        if (WidgetPresentation.ShouldShowFloating(effective, config.WidgetVisible))
         {
             DisposeDeskband();
             _floating.IsUserHidden = false;
