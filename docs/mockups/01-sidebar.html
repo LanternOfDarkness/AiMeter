@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup A — Sidebar navigation · AiMeter Settings</title>
+<style>
+  :root{
+    --bg:#1C1C1E; --bg-raise:#202023; --side:#161618; --card:#242426; --card2:#2A2A2E;
+    --border:#38383C; --border-soft:#2E2E32;
+    --text:#F5F5F7; --muted:#9A9AA0; --hint:#77777D;
+    --accent:#7C6CFF; --accent-ink:#FFFFFF; --accent-soft:rgba(124,108,255,.16);
+    --green:#2ECC71; --orange:#E67E22; --red:#C0392B;
+    --radius:10px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI", system-ui, -apple-system, sans-serif;
+    background:#000; color:var(--text);
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; -webkit-font-smoothing:antialiased;
+  }
+  /* ---------- fake window ---------- */
+  .window{
+    width:940px; height:640px; background:var(--bg);
+    border:1px solid #000; border-radius:8px; overflow:hidden;
+    display:flex; flex-direction:column;
+    box-shadow:0 24px 80px rgba(0,0,0,.7);
+  }
+  .titlebar{
+    height:34px; background:var(--bg-raise); flex:none;
+    display:flex; align-items:center; padding:0 0 0 12px; user-select:none;
+  }
+  .titlebar .t{font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px}
+  .titlebar .t svg{display:block}
+  .titlebar .sp{flex:1}
+  .tb-btn{width:46px; height:34px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px}
+  .tb-btn:hover{background:#3A3A3E; color:#fff}
+  .tb-btn.close:hover{background:#C42B1C; color:#fff}
+
+  .app{flex:1; display:flex; min-height:0}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    width:212px; flex:none; background:var(--side);
+    border-right:1px solid var(--border-soft);
+    display:flex; flex-direction:column; padding:14px 10px 10px;
+  }
+  .search{
+    display:flex; align-items:center; gap:8px;
+    background:#232326; border:1px solid var(--border-soft); border-radius:7px;
+    padding:6px 10px; margin:0 2px 14px; color:var(--hint);
+  }
+  .search input{
+    background:none; border:none; outline:none; color:var(--text);
+    font:inherit; width:100%;
+  }
+  .search input::placeholder{color:var(--hint)}
+  .nav{display:flex; flex-direction:column; gap:2px}
+  .nav-label{font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--hint); padding:6px 12px 6px}
+  .nav-item{
+    display:flex; align-items:center; gap:10px; width:100%;
+    padding:8px 12px; border:none; border-radius:7px; background:none;
+    color:var(--muted); font:inherit; font-weight:600; cursor:pointer; text-align:left;
+    position:relative;
+  }
+  .nav-item svg{flex:none; opacity:.85}
+  .nav-item:hover{background:#232326; color:var(--text)}
+  .nav-item.active{background:var(--accent-soft); color:#fff}
+  .nav-item.active::before{
+    content:""; position:absolute; left:-10px; top:6px; bottom:6px; width:3px;
+    border-radius:2px; background:var(--accent);
+  }
+  .nav-item .dot{margin-left:auto; width:7px; height:7px; border-radius:50%; background:var(--orange); display:none}
+  .sidebar-foot{margin-top:auto; padding:10px 12px 2px; color:var(--hint); font-size:11px; border-top:1px solid var(--border-soft)}
+
+  /* ---------- main ---------- */
+  main{flex:1; min-width:0; display:flex; flex-direction:column}
+  .page-head{padding:20px 28px 14px; flex:none}
+  .page-head h1{font-size:19px; font-weight:700; letter-spacing:-.01em}
+  .page-head p{color:var(--hint); margin-top:3px; font-size:12.5px}
+  .content{flex:1; overflow-y:auto; padding:2px 28px 20px; min-height:0}
+  .content::-webkit-scrollbar{width:10px}
+  .content::-webkit-scrollbar-thumb{background:#4A4A50; border-radius:5px; border:2px solid var(--bg)}
+
+  .page{display:none}
+  .page.active{display:block; animation:fade .15s ease}
+  @keyframes fade{from{opacity:0; transform:translateY(3px)} to{opacity:1; transform:none}}
+
+  .card{
+    background:var(--card); border:1px solid var(--border-soft);
+    border-radius:var(--radius); margin-bottom:14px; overflow:hidden;
+  }
+  .card-head{
+    padding:14px 18px 4px; font-size:11px; font-weight:700; letter-spacing:.09em;
+    text-transform:uppercase; color:var(--accent);
+  }
+  .card-head + .rows{border-top:none}
+  .rows{padding:4px 18px 8px}
+  .row{
+    display:flex; align-items:center; gap:18px;
+    padding:11px 0; border-top:1px solid var(--border-soft);
+  }
+  .row:first-child{border-top:none}
+  .row-text{flex:1; min-width:0}
+  .row-text .l{font-weight:600; font-size:13px}
+  .row-text .d{color:var(--hint); font-size:11.5px; margin-top:2px; line-height:1.45}
+  .row-ctrl{flex:none; display:flex; align-items:center; gap:10px}
+
+  /* ---------- controls ---------- */
+  .switch{
+    width:40px; height:22px; border-radius:11px; border:1px solid var(--border);
+    background:#3A3A3E; cursor:pointer; position:relative; flex:none; transition:background .15s;
+  }
+  .switch::after{
+    content:""; position:absolute; top:2px; left:2px; width:16px; height:16px;
+    border-radius:50%; background:#fff; transition:left .15s;
+  }
+  .switch[aria-checked="true"]{background:var(--accent); border-color:var(--accent)}
+  .switch[aria-checked="true"]::after{left:20px}
+
+  .slider-wrap{display:flex; align-items:center; gap:10px; width:280px}
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; flex:1; height:4px; border-radius:2px;
+    background:linear-gradient(to right, var(--accent) var(--fill,50%), #3E3E44 var(--fill,50%));
+    outline:none; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+    background:#fff; border:none; box-shadow:0 1px 4px rgba(0,0,0,.5);
+  }
+  .chip{
+    min-width:44px; text-align:center; font-size:11.5px; font-weight:600;
+    background:#333338; border:1px solid var(--border-soft); color:var(--text);
+    padding:3px 8px; border-radius:6px; font-variant-numeric:tabular-nums;
+  }
+
+  .segmented{display:flex; background:#1A1A1C; border:1px solid var(--border-soft); border-radius:8px; padding:3px; gap:2px}
+  .segmented button{
+    border:none; background:none; color:var(--muted); font:inherit; font-weight:600;
+    font-size:12px; padding:5px 12px; border-radius:6px; cursor:pointer; white-space:nowrap;
+  }
+  .segmented button:hover{color:var(--text)}
+  .segmented button.active{background:var(--accent); color:var(--accent-ink)}
+
+  select.combo{
+    appearance:none; -webkit-appearance:none;
+    background:#2E2E30 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23CCC'/%3E%3C/svg%3E") no-repeat right 10px center;
+    border:1px solid rgba(255,255,255,.33); color:var(--text);
+    font:inherit; padding:6px 28px 6px 10px; border-radius:6px; cursor:pointer; outline:none;
+  }
+  select.combo option{background:#2E2E30; color:#fff}
+
+  .btn{
+    border:none; border-radius:6px; background:#5B5B5B; color:#fff;
+    font:inherit; font-weight:600; padding:8px 16px; cursor:pointer;
+  }
+  .btn:hover{filter:brightness(1.12)}
+  .btn:disabled{opacity:.45; cursor:default}
+  .btn.primary{background:var(--green); color:#08210F}
+  .btn.ghost{background:#3A3A3E}
+  .btn.danger{background:var(--red)}
+  .btn.sm{padding:5px 12px; font-size:12px}
+
+  input.text{
+    background:#2E2E30; border:1px solid rgba(255,255,255,.33); color:var(--text);
+    font:inherit; padding:6px 10px; border-radius:6px; outline:none; width:130px;
+  }
+  input.text:focus{border-color:var(--accent)}
+
+  .swatch-row{display:flex; align-items:center; gap:8px}
+  .swatch{width:14px; height:14px; border-radius:4px; border:1px solid rgba(255,255,255,.33); flex:none}
+
+  /* metrics */
+  .metric{padding:12px 0; border-top:1px solid var(--border-soft)}
+  .metric:first-child{border-top:none}
+  .metric-top{display:flex; align-items:center; gap:12px}
+  .metric-top .name{font-weight:600}
+  .metric-top .val{margin-left:auto; color:var(--muted); font-size:11.5px; font-variant-numeric:tabular-nums}
+  .metric-sub{display:flex; align-items:center; gap:8px; margin:8px 0 0 52px; color:var(--hint); font-size:11.5px}
+  .metric-sub label{flex:none}
+
+  /* footer */
+  .actions{
+    flex:none; display:flex; align-items:center; gap:10px;
+    padding:12px 28px; border-top:1px solid var(--border-soft); background:var(--bg);
+  }
+  .dirty{
+    display:none; align-items:center; gap:7px; color:var(--orange); font-size:12px; font-weight:600;
+  }
+  .dirty.show{display:flex}
+  .dirty::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--orange)}
+  .actions .sp{flex:1}
+
+  .warn{color:var(--orange); font-size:11.5px; margin-top:6px; line-height:1.45}
+  .kv{display:flex; justify-content:space-between; padding:5px 0; font-size:12.5px}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-variant-numeric:tabular-nums}
+  .account{display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--border-soft)}
+  .account:first-of-type{border-top:none}
+  .account .st{margin-left:auto; font-weight:600; font-size:12px}
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="t">
+      <svg width="14" height="14" viewBox="0 0 16 16"><rect x="1" y="8" width="4" height="7" rx="1" fill="#7C6CFF"/><rect x="6" y="4" width="4" height="11" rx="1" fill="#2ECC71"/><rect x="11" y="1" width="4" height="14" rx="1" fill="#E67E22"/></svg>
+      AiMeter Settings
+    </div>
+    <div class="sp"></div>
+    <div class="tb-btn">&#8211;</div>
+    <div class="tb-btn">&#9634;</div>
+    <div class="tb-btn close">&#10005;</div>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="search">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#77777D" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>
+        <input id="navSearch" placeholder="Search settings">
+      </div>
+      <nav class="nav" id="nav">
+        <div class="nav-label">Configure</div>
+        <button class="nav-item active" data-page="widget">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 6h13"/></svg>
+          Widget
+        </button>
+        <button class="nav-item" data-page="compact">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h8M2 12h10"/></svg>
+          Compact
+        </button>
+        <button class="nav-item" data-page="metrics">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5h12M2 8h12M2 12.5h12"/><circle cx="5" cy="3.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.6" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.6" fill="currentColor" stroke="none"/></svg>
+          Metrics
+        </button>
+        <button class="nav-item" data-page="general">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M12.4 3.6L11 5M5 11l-1.4 1.4"/></svg>
+          General
+          <span class="dot" title="Unsaved changes"></span>
+        </button>
+      </nav>
+      <div class="sidebar-foot">AiMeter 1.4.2 · Settings are previewed live on the widget</div>
+    </aside>
+
+    <main>
+      <!-- ================= WIDGET ================= -->
+      <section class="page active" data-page="widget">
+        <div class="page-head">
+          <h1>Widget</h1>
+          <p>How the floating usage bar looks and behaves on your desktop.</p>
+        </div>
+        <div class="content">
+          <div class="card">
+            <div class="card-head">Appearance</div>
+            <div class="rows">
+              <div class="row">
+                <div class="row-text"><div class="l">Widget opacity</div><div class="d">Dim the whole widget. Off means fully opaque.</div></div>
+                <div class="row-ctrl">
+                  <div class="slider-wrap"><input type="range" min="10" max="100" value="90" data-fmt="pct"><span class="chip">90%</span></div>
+                  <button class="switch" role="switch" aria-checked="true" aria-label="Enable widget opacity"></button>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Background opacity</div><div class="d">How solid the widget's background panel is.</div></div>
+                <div class="row-ctrl">
+                  <div class="slider-wrap"><input type="range" min="0" max="100" value="60" data-fmt="pct"><span class="chip">60%</span></div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Widget padding</div><div class="d">Space between the widget's edge and its content.</div></div>
+                <div class="row-ctrl">
+                  <div class="slider-wrap"><input type="range" min="2" max="20" value="6" data-fmt="px"><span class="chip">6px</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">Text</div>
+            <div class="rows">
+              <div class="row">
+                <div class="row-text"><div class="l">Font</div><div class="d">Ubuntu and Ubuntu Mono are bundled with AiMeter.</div></div>
+                <div class="row-ctrl">
+                  <select class="combo" style="width:200px">
+                    <option>Consolas</option><option selected>Ubuntu</option><option>Ubuntu Mono</option><option>Cascadia Mono</option><option>JetBrains Mono</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Font size</div></div>
+                <div class="row-ctrl">
+                  <div class="slider-wrap"><input type="range" min="8" max="18" value="11" data-fmt="px"><span class="chip">11px</span></div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Show numeric values</div><div class="d">When off, the widget shows just the label and colored bar; numbers stay available on hover.</div></div>
+                <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Show numeric values"></button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">Layout</div>
+            <div class="rows">
+              <div class="row">
+                <div class="row-text"><div class="l">Layout mode</div><div class="d">Deskband requires Windows 11 24H2 (build 26100) or later.</div></div>
+                <div class="row-ctrl">
+                  <div class="segmented">
+                    <button class="active">Compact (bars)</button>
+                    <button>Taskbar (docked)</button>
+                    <button>Deskband</button>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Bar orientation</div><div class="d">Auto follows the taskbar; forcing an axis in Taskbar mode can clip.</div></div>
+                <div class="row-ctrl">
+                  <div class="segmented">
+                    <button>Horizontal</button>
+                    <button>Vertical</button>
+                    <button class="active">Auto</button>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Show the widget</div><div class="d">Off = tray-only mode: left-click the tray icon to see usage.</div></div>
+                <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Show the widget"></button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= COMPACT ================= -->
+      <section class="page" data-page="compact">
+        <div class="page-head">
+          <h1>Compact</h1>
+          <p>Tuning for the Compact (bars) layout — applies to the floating widget.</p>
+        </div>
+        <div class="content">
+          <div class="card">
+            <div class="card-head">Compact bars</div>
+            <div class="rows">
+              <div class="row">
+                <div class="row-text"><div class="l">Bars per column</div><div class="d">Once a column reaches this many bars, the rest wrap into a new column.</div></div>
+                <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="1" max="20" value="6" data-fmt="plain"><span class="chip">6</span></div></div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Column gap</div></div>
+                <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="0" max="40" value="14" data-fmt="px"><span class="chip">14px</span></div></div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Bar width</div><div class="d">The bar track's length: width for horizontal bars, height for vertical bars.</div></div>
+                <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="60" max="300" value="120" data-fmt="px"><span class="chip">120px</span></div></div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Cell gap</div><div class="d">Gap between a row's label, bar, percentage and reset text.</div></div>
+                <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="0" max="24" value="8" data-fmt="px"><span class="chip">8px</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= METRICS ================= -->
+      <section class="page" data-page="metrics">
+        <div class="page-head">
+          <h1>Metrics</h1>
+          <p>Choose which metrics appear, and give each a custom label and bar color.</p>
+        </div>
+        <div class="content">
+          <div class="card">
+            <div class="card-head">Metrics shown</div>
+            <div class="rows">
+              <div class="metric">
+                <div class="metric-top">
+                  <button class="switch" role="switch" aria-checked="true" aria-label="Claude Session visible"></button>
+                  <span class="name">Claude Session</span>
+                  <span class="val">74% · resets in 5h</span>
+                </div>
+                <div class="metric-sub">
+                  <label>Label</label><input class="text" placeholder="Claude Session">
+                  <label style="margin-left:8px">Color</label>
+                  <div class="swatch-row"><span class="swatch" style="background:#2ECC71"></span>
+                    <select class="combo"><option selected>Auto</option><option>Green</option><option>Blue</option><option>Orange</option><option>Red</option><option>Purple</option></select>
+                  </div>
+                </div>
+              </div>
+              <div class="metric">
+                <div class="metric-top">
+                  <button class="switch" role="switch" aria-checked="true" aria-label="Claude Weekly visible"></button>
+                  <span class="name">Claude Weekly</span>
+                  <span class="val">100% · resets Monday</span>
+                </div>
+                <div class="metric-sub">
+                  <label>Label</label><input class="text" placeholder="Claude Weekly">
+                  <label style="margin-left:8px">Color</label>
+                  <div class="swatch-row"><span class="swatch" style="background:#C0392B"></span>
+                    <select class="combo"><option>Auto</option><option>Green</option><option>Blue</option><option>Orange</option><option selected>Red</option><option>Purple</option></select>
+                  </div>
+                </div>
+              </div>
+              <div class="metric">
+                <div class="metric-top">
+                  <button class="switch" role="switch" aria-checked="true" aria-label="OpenCode Rolling visible"></button>
+                  <span class="name">OpenCode Rolling</span>
+                  <span class="val">42% · resets in 2d</span>
+                </div>
+                <div class="metric-sub">
+                  <label>Label</label><input class="text" placeholder="OpenCode Rolling">
+                  <label style="margin-left:8px">Color</label>
+                  <div class="swatch-row"><span class="swatch" style="background:transparent"></span>
+                    <select class="combo"><option selected>Auto</option><option>Green</option><option>Blue</option><option>Orange</option><option>Red</option><option>Purple</option></select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= GENERAL ================= -->
+      <section class="page" data-page="general">
+        <div class="page-head">
+          <h1>General</h1>
+          <p>Startup, alerts, updates, accounts and diagnostics.</p>
+        </div>
+        <div class="content">
+          <div class="card">
+            <div class="card-head">General</div>
+            <div class="rows">
+              <div class="row">
+                <div class="row-text"><div class="l">Launch at Windows startup</div></div>
+                <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Launch at Windows startup"></button></div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Show over fullscreen apps</div><div class="d">Keeps the widget on top of borderless-fullscreen games. True exclusive fullscreen can't be overlaid by any window.</div></div>
+                <div class="row-ctrl"><button class="switch" role="switch" aria-checked="false" aria-label="Show over fullscreen apps"></button></div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Run setup again</div><div class="d">Reopens the first-launch wizard with your current choices.</div></div>
+                <div class="row-ctrl"><button class="btn sm ghost">Run setup again</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">Colors</div>
+            <div class="rows">
+              <div class="row">
+                <div class="row-text"><div class="l">Bar color mode</div><div class="d">How uncustomized metric bars are colored. Per-metric colors (Metrics page) still override this.</div></div>
+                <div class="row-ctrl">
+                  <div class="segmented">
+                    <button class="active">Threshold</button>
+                    <button>Progressive</button>
+                    <button>Pace</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">Alerts</div>
+            <div class="rows">
+              <div class="row">
+                <div class="row-text"><div class="l">Enable notifications</div></div>
+                <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Enable notifications"></button></div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Notify when quota is low</div></div>
+                <div class="row-ctrl">
+                  <button class="switch" role="switch" aria-checked="true" aria-label="Notify when quota is low"></button>
+                  <div class="slider-wrap" style="width:200px"><input type="range" min="5" max="50" value="20" data-fmt="pct"><span class="chip">20%</span></div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Notify when quota is exhausted</div></div>
+                <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Notify when quota is exhausted"></button></div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Notify when quota resets</div></div>
+                <div class="row-ctrl"><button class="switch" role="switch" aria-checked="false" aria-label="Notify when quota resets"></button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">Updates</div>
+            <div class="rows">
+              <div class="row"><div class="row-text"><div class="l">Current version</div></div><div class="row-ctrl"><span class="chip">1.4.2</span></div></div>
+              <div class="row"><div class="row-text"><div class="l">Last checked</div></div><div class="row-ctrl"><span style="color:var(--muted); font-size:12px">Today, 09:41</span></div></div>
+              <div class="row">
+                <div class="row-text"><div class="l">Check for updates automatically</div><div class="d">Checked daily in the background. Downloads still require your approval.</div></div>
+                <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Check for updates automatically"></button></div>
+              </div>
+              <div class="row">
+                <div class="row-text"><div class="l">Check now</div><div class="d">Status: up to date.</div></div>
+                <div class="row-ctrl"><button class="btn sm ghost">Check now</button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">Accounts</div>
+            <div class="rows">
+              <div class="account">
+                <button class="btn sm ghost">Sign out</button>
+                <span style="font-weight:600">Claude</span>
+                <span class="st" style="color:var(--green)">Signed in</span>
+              </div>
+              <div class="account">
+                <button class="btn sm ghost">Sign in</button>
+                <span style="font-weight:600">OpenCode</span>
+                <span class="st" style="color:var(--muted)">Not signed in</span>
+              </div>
+              <div class="account">
+                <button class="btn sm ghost">Add API key</button>
+                <span style="font-weight:600">Mistral</span>
+                <span class="st" style="color:var(--orange)">Key stored</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">Diagnostics</div>
+            <div class="rows">
+              <div class="row">
+                <div class="row-text"><div class="l">Open logs folder</div><div class="d">%AppData%\AiMeter\logs</div></div>
+                <div class="row-ctrl"><button class="btn sm ghost">Open logs folder</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- footer shared -->
+      <div class="actions">
+        <span class="dirty show" id="dirty">Unsaved changes — previewed live on the widget</span>
+        <div class="sp"></div>
+        <button class="btn ghost">Cancel</button>
+        <button class="btn primary">Save</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  // nav switching
+  const items = document.querySelectorAll('.nav-item');
+  const pages = document.querySelectorAll('.page');
+  items.forEach(btn => btn.addEventListener('click', () => {
+    items.forEach(b => b.classList.toggle('active', b === btn));
+    pages.forEach(p => p.classList.toggle('active', p.dataset.page === btn.dataset.page));
+  }));
+  // search filters nav
+  document.getElementById('navSearch').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    items.forEach(b => { b.style.display = b.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+  });
+  // switches
+  document.querySelectorAll('.switch').forEach(s => s.addEventListener('click', () => {
+    s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true');
+    markDirty();
+  }));
+  // sliders -> fill + chip
+  document.querySelectorAll('input[type=range]').forEach(r => {
+    const chip = r.parentElement.querySelector('.chip');
+    const fmt = r.dataset.fmt;
+    const upd = () => {
+      const pct = (r.value - r.min) / (r.max - r.min) * 100;
+      r.style.setProperty('--fill', pct + '%');
+      chip.textContent = fmt === 'pct' ? r.value + '%' : fmt === 'px' ? r.value + 'px' : r.value;
+    };
+    r.addEventListener('input', () => { upd(); markDirty(); });
+    upd();
+  });
+  // segmented
+  document.querySelectorAll('.segmented').forEach(seg => seg.addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === e.target));
+    markDirty();
+  }));
+  // any edit marks dirty
+  let dirty = document.getElementById('dirty');
+  function markDirty(){ dirty.classList.add('show'); }
+  document.querySelectorAll('select.combo, input.text').forEach(el => el.addEventListener('change', markDirty));
+</script>
+</body>
+</html>

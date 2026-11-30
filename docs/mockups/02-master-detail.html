@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup B — Master-detail sheet · AiMeter Settings</title>
+<style>
+  :root{
+    --bg:#1C1C1E; --bg-raise:#202023; --side:#161618; --hover:#2A2A2E;
+    --border-soft:#2C2C30; --border:#3A3A3F;
+    --text:#F5F5F7; --muted:#9A9AA0; --hint:#77777D;
+    --accent:#7C6CFF; --accent-soft:rgba(124,108,255,.16);
+    --green:#2ECC71; --orange:#E67E22;
+    --radius:8px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI", system-ui, -apple-system, sans-serif;
+    background:#000; color:var(--text);
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; -webkit-font-smoothing:antialiased;
+  }
+  .window{
+    width:900px; height:620px; background:var(--bg);
+    border:1px solid #000; border-radius:8px; overflow:hidden;
+    display:flex; flex-direction:column;
+    box-shadow:0 24px 80px rgba(0,0,0,.7);
+  }
+  .titlebar{
+    height:34px; background:var(--bg-raise); flex:none;
+    display:flex; align-items:center; padding-left:12px; user-select:none;
+  }
+  .titlebar .t{font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px}
+  .titlebar .sp{flex:1}
+  .tb-btn{width:46px; height:34px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px}
+  .tb-btn:hover{background:#3A3A3E; color:#fff}
+  .tb-btn.close:hover{background:#C42B1C; color:#fff}
+
+  .app{flex:1; display:flex; min-height:0}
+
+  /* ---------- left: flat section index ---------- */
+  .index{
+    width:236px; flex:none; background:var(--side);
+    border-right:1px solid var(--border-soft);
+    display:flex; flex-direction:column; padding:16px 10px;
+  }
+  .index h2{font-size:16px; font-weight:700; padding:0 12px 12px; letter-spacing:-.01em}
+  .search{
+    display:flex; align-items:center; gap:8px;
+    background:#232326; border:1px solid var(--border-soft); border-radius:7px;
+    padding:6px 10px; margin:0 2px 12px; color:var(--hint);
+  }
+  .search input{background:none; border:none; outline:none; color:var(--text); font:inherit; width:100%}
+  .search input::placeholder{color:var(--hint)}
+  .idx{display:flex; flex-direction:column; gap:1px; overflow-y:auto}
+  .idx-item{
+    display:flex; align-items:center; gap:10px; width:100%;
+    padding:7px 12px; border:none; border-radius:7px; background:none;
+    color:var(--muted); font:inherit; font-weight:600; font-size:12.5px; cursor:pointer; text-align:left;
+  }
+  .idx-item svg{flex:none; opacity:.8}
+  .idx-item:hover{background:#232326; color:var(--text)}
+  .idx-item.active{background:var(--accent-soft); color:#fff}
+  .idx-item.active svg{opacity:1; color:var(--accent)}
+
+  /* ---------- right: one continuous sheet ---------- */
+  .sheet-wrap{flex:1; min-width:0; display:flex; flex-direction:column}
+  .sheet{flex:1; overflow-y:auto; padding:22px 34px 26px; scroll-behavior:smooth}
+  .sheet::-webkit-scrollbar{width:10px}
+  .sheet::-webkit-scrollbar-thumb{background:#4A4A50; border-radius:5px; border:2px solid var(--bg)}
+
+  .sec{margin-bottom:30px; scroll-margin-top:8px; border-radius:var(--radius); transition:background .3s}
+  .sec.flash{background:rgba(124,108,255,.06)}
+  .sec-head{
+    display:flex; align-items:baseline; gap:10px;
+    padding-bottom:8px; border-bottom:1px solid var(--border-soft); margin-bottom:2px;
+  }
+  .sec-head h3{font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--accent)}
+  .sec-head span{color:var(--hint); font-size:11.5px}
+
+  .row{
+    display:flex; align-items:center; gap:20px;
+    padding:12px 10px; border-radius:7px; margin:0 -10px;
+  }
+  .row:hover{background:rgba(255,255,255,.03)}
+  .row-text{flex:1; min-width:0}
+  .row-text .l{font-weight:600; font-size:13px}
+  .row-text .d{color:var(--hint); font-size:11.5px; margin-top:2px; line-height:1.45}
+  .row-ctrl{flex:none; display:flex; align-items:center; gap:10px}
+
+  /* controls (same language as mockup A) */
+  .switch{width:40px; height:22px; border-radius:11px; border:1px solid var(--border); background:#3A3A3E; cursor:pointer; position:relative; flex:none; transition:background .15s}
+  .switch::after{content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .15s}
+  .switch[aria-checked="true"]{background:var(--accent); border-color:var(--accent)}
+  .switch[aria-checked="true"]::after{left:20px}
+  .slider-wrap{display:flex; align-items:center; gap:10px; width:270px}
+  input[type=range]{-webkit-appearance:none; appearance:none; flex:1; height:4px; border-radius:2px; background:linear-gradient(to right, var(--accent) var(--fill,50%), #3E3E44 var(--fill,50%)); outline:none; cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .chip{min-width:44px; text-align:center; font-size:11.5px; font-weight:600; background:#333338; border:1px solid var(--border-soft); padding:3px 8px; border-radius:6px; font-variant-numeric:tabular-nums}
+  .segmented{display:flex; background:#1A1A1C; border:1px solid var(--border-soft); border-radius:8px; padding:3px; gap:2px}
+  .segmented button{border:none; background:none; color:var(--muted); font:inherit; font-weight:600; font-size:12px; padding:5px 12px; border-radius:6px; cursor:pointer; white-space:nowrap}
+  .segmented button:hover{color:var(--text)}
+  .segmented button.active{background:var(--accent); color:#fff}
+  select.combo{appearance:none; -webkit-appearance:none; background:#2E2E30 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23CCC'/%3E%3C/svg%3E") no-repeat right 10px center; border:1px solid rgba(255,255,255,.33); color:var(--text); font:inherit; padding:6px 28px 6px 10px; border-radius:6px; cursor:pointer}
+  select.combo option{background:#2E2E30; color:#fff}
+  input.text{background:#2E2E30; border:1px solid rgba(255,255,255,.33); color:var(--text); font:inherit; padding:6px 10px; border-radius:6px; outline:none; width:130px}
+  .btn{border:none; border-radius:6px; background:#5B5B5B; color:#fff; font:inherit; font-weight:600; padding:8px 16px; cursor:pointer}
+  .btn:hover{filter:brightness(1.12)}
+  .btn.primary{background:var(--green); color:#08210F}
+  .btn.ghost{background:#3A3A3E}
+  .btn.sm{padding:5px 12px; font-size:12px}
+  .swatch-row{display:flex; align-items:center; gap:8px}
+  .swatch{width:14px; height:14px; border-radius:4px; border:1px solid rgba(255,255,255,.33)}
+
+  .metric{padding:12px 10px; margin:0 -10px; border-radius:7px}
+  .metric:hover{background:rgba(255,255,255,.03)}
+  .metric-top{display:flex; align-items:center; gap:12px}
+  .metric-top .name{font-weight:600}
+  .metric-top .val{margin-left:auto; color:var(--muted); font-size:11.5px; font-variant-numeric:tabular-nums}
+  .metric-sub{display:flex; align-items:center; gap:8px; margin:8px 0 0 52px; color:var(--hint); font-size:11.5px}
+  .kv{display:flex; justify-content:space-between; padding:11px 10px; margin:0 -10px; border-radius:7px}
+  .kv:hover{background:rgba(255,255,255,.03)}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-variant-numeric:tabular-nums}
+  .account{display:flex; align-items:center; gap:12px; padding:10px; margin:0 -10px; border-radius:7px}
+  .account:hover{background:rgba(255,255,255,.03)}
+  .account .st{margin-left:auto; font-weight:600; font-size:12px}
+
+  .actions{
+    flex:none; display:flex; align-items:center; gap:10px;
+    padding:12px 34px; border-top:1px solid var(--border-soft); background:var(--bg);
+  }
+  .dirty{display:none; align-items:center; gap:7px; color:var(--orange); font-size:12px; font-weight:600}
+  .dirty.show{display:flex}
+  .dirty::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--orange)}
+  .actions .sp{flex:1}
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="t">
+      <svg width="14" height="14" viewBox="0 0 16 16"><rect x="1" y="8" width="4" height="7" rx="1" fill="#7C6CFF"/><rect x="6" y="4" width="4" height="11" rx="1" fill="#2ECC71"/><rect x="11" y="1" width="4" height="14" rx="1" fill="#E67E22"/></svg>
+      AiMeter Settings
+    </div>
+    <div class="sp"></div>
+    <div class="tb-btn">&#8211;</div>
+    <div class="tb-btn">&#9634;</div>
+    <div class="tb-btn close">&#10005;</div>
+  </div>
+
+  <div class="app">
+    <aside class="index">
+      <h2>Settings</h2>
+      <div class="search">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#77777D" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>
+        <input id="q" placeholder="Find a setting">
+      </div>
+      <div class="idx" id="idx">
+        <button class="idx-item active" data-sec="appearance"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M8 1.5v13" opacity=".5"/></svg>Appearance</button>
+        <button class="idx-item" data-sec="text"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13L8 3l5 10M4.8 9.5h6.4"/></svg>Text</button>
+        <button class="idx-item" data-sec="layout"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 6h13"/></svg>Layout</button>
+        <button class="idx-item" data-sec="compact"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h8M2 12h10"/></svg>Compact bars</button>
+        <button class="idx-item" data-sec="metrics"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5h12M2 8h12M2 12.5h12"/><circle cx="5" cy="3.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.6" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.6" fill="currentColor" stroke="none"/></svg>Metrics shown</button>
+        <button class="idx-item" data-sec="behavior"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8A5.5 5.5 0 1 1 8 2.5c1.5 0 2.9.6 3.9 1.6L13.5 5.5"/><path d="M13.5 1.5v4h-4"/></svg>Behavior</button>
+        <button class="idx-item" data-sec="colors"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5s4.5 4.8 4.5 8a4.5 4.5 0 1 1-9 0c0-3.2 4.5-8 4.5-8z"/></svg>Colors</button>
+        <button class="idx-item" data-sec="alerts"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2L14.5 13h-13L8 2z"/><path d="M8 6.5v3.5M8 11.8v.4"/></svg>Alerts</button>
+        <button class="idx-item" data-sec="updates"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5"/><path d="M2.5 12.5v1A1.5 1.5 0 0 0 4 15h8a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg>Updates</button>
+        <button class="idx-item" data-sec="accounts"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.5 14a5.5 5.5 0 0 1 11 0"/></svg>Accounts</button>
+        <button class="idx-item" data-sec="diagnostics"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h3l2-5 3 10 2-5h2"/></svg>Diagnostics</button>
+      </div>
+    </aside>
+
+    <div class="sheet-wrap">
+      <div class="sheet" id="sheet">
+
+        <section class="sec" id="appearance">
+          <div class="sec-head"><h3>Appearance</h3><span>opacity &amp; spacing of the floating widget</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Widget opacity</div><div class="d">Dim the whole widget. Off means fully opaque.</div></div>
+            <div class="row-ctrl">
+              <div class="slider-wrap"><input type="range" min="10" max="100" value="90" data-fmt="pct"><span class="chip">90%</span></div>
+              <button class="switch" role="switch" aria-checked="true" aria-label="Enable widget opacity"></button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Background opacity</div><div class="d">How solid the widget's background panel is.</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="0" max="100" value="60" data-fmt="pct"><span class="chip">60%</span></div></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Widget padding</div><div class="d">Space between the widget's edge and its content.</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="2" max="20" value="6" data-fmt="px"><span class="chip">6px</span></div></div>
+          </div>
+        </section>
+
+        <section class="sec" id="text">
+          <div class="sec-head"><h3>Text</h3><span>font &amp; numbers on the widget</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Font</div><div class="d">Ubuntu and Ubuntu Mono are bundled with AiMeter.</div></div>
+            <div class="row-ctrl"><select class="combo" style="width:200px"><option>Consolas</option><option selected>Ubuntu</option><option>Ubuntu Mono</option><option>Cascadia Mono</option><option>JetBrains Mono</option></select></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Font size</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="8" max="18" value="11" data-fmt="px"><span class="chip">11px</span></div></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Show numeric values (% and reset time)</div><div class="d">When off, the widget shows just the label and colored bar; numbers stay on hover.</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Show numeric values"></button></div>
+          </div>
+        </section>
+
+        <section class="sec" id="layout">
+          <div class="sec-head"><h3>Layout</h3><span>where the widget lives</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Layout mode</div><div class="d">Deskband requires Windows 11 24H2 (build 26100) or later.</div></div>
+            <div class="row-ctrl"><div class="segmented"><button class="active">Compact (bars)</button><button>Taskbar (docked)</button><button>Deskband</button></div></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Bar orientation</div><div class="d">Auto follows the taskbar; forcing an axis in Taskbar mode can clip.</div></div>
+            <div class="row-ctrl"><div class="segmented"><button>Horizontal</button><button>Vertical</button><button class="active">Auto</button></div></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Show the widget</div><div class="d">Off = tray-only mode: left-click the tray icon to see usage.</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Show the widget"></button></div>
+          </div>
+        </section>
+
+        <section class="sec" id="compact">
+          <div class="sec-head"><h3>Compact bars</h3><span>tuning for the Compact (bars) layout</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Bars per column</div><div class="d">Once a column reaches this many bars, the rest wrap into a new column.</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="1" max="20" value="6" data-fmt="plain"><span class="chip">6</span></div></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Column gap</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="0" max="40" value="14" data-fmt="px"><span class="chip">14px</span></div></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Bar width</div><div class="d">The bar track's length: width for horizontal bars, height for vertical bars.</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="60" max="300" value="120" data-fmt="px"><span class="chip">120px</span></div></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Cell gap</div><div class="d">Gap between a row's label, bar, percentage and reset text.</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" min="0" max="24" value="8" data-fmt="px"><span class="chip">8px</span></div></div>
+          </div>
+        </section>
+
+        <section class="sec" id="metrics">
+          <div class="sec-head"><h3>Metrics shown</h3><span>visibility, custom label &amp; color per metric</span></div>
+          <div class="metric">
+            <div class="metric-top">
+              <button class="switch" role="switch" aria-checked="true" aria-label="Claude Session visible"></button>
+              <span class="name">Claude Session</span><span class="val">74% · resets in 5h</span>
+            </div>
+            <div class="metric-sub">
+              <label>Label</label><input class="text" placeholder="Claude Session">
+              <label style="margin-left:8px">Color</label>
+              <div class="swatch-row"><span class="swatch" style="background:#2ECC71"></span><select class="combo"><option selected>Auto</option><option>Green</option><option>Blue</option><option>Orange</option><option>Red</option><option>Purple</option></select></div>
+            </div>
+          </div>
+          <div class="metric">
+            <div class="metric-top">
+              <button class="switch" role="switch" aria-checked="true" aria-label="Claude Weekly visible"></button>
+              <span class="name">Claude Weekly</span><span class="val">100% · resets Monday</span>
+            </div>
+            <div class="metric-sub">
+              <label>Label</label><input class="text" placeholder="Claude Weekly">
+              <label style="margin-left:8px">Color</label>
+              <div class="swatch-row"><span class="swatch" style="background:#C0392B"></span><select class="combo"><option>Auto</option><option>Green</option><option>Blue</option><option>Orange</option><option selected>Red</option><option>Purple</option></select></div>
+            </div>
+          </div>
+          <div class="metric">
+            <div class="metric-top">
+              <button class="switch" role="switch" aria-checked="true" aria-label="OpenCode Rolling visible"></button>
+              <span class="name">OpenCode Rolling</span><span class="val">42% · resets in 2d</span>
+            </div>
+            <div class="metric-sub">
+              <label>Label</label><input class="text" placeholder="OpenCode Rolling">
+              <label style="margin-left:8px">Color</label>
+              <div class="swatch-row"><span class="swatch"></span><select class="combo"><option selected>Auto</option><option>Green</option><option>Blue</option><option>Orange</option><option>Red</option><option>Purple</option></select></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" id="behavior">
+          <div class="sec-head"><h3>Behavior</h3><span>startup &amp; fullscreen</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Launch at Windows startup</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Launch at Windows startup"></button></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Show over fullscreen apps</div><div class="d">Keeps the widget on top of borderless-fullscreen games. True exclusive fullscreen can't be overlaid by any window.</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="false" aria-label="Show over fullscreen apps"></button></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Run setup again</div><div class="d">Reopens the first-launch wizard with your current choices.</div></div>
+            <div class="row-ctrl"><button class="btn sm ghost">Run setup again</button></div>
+          </div>
+        </section>
+
+        <section class="sec" id="colors">
+          <div class="sec-head"><h3>Colors</h3><span>how uncustomized bars are colored</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Bar color mode</div><div class="d">Per-metric custom colors (Metrics shown) still override the selected mode.</div></div>
+            <div class="row-ctrl"><div class="segmented"><button class="active">Threshold</button><button>Progressive</button><button>Pace</button></div></div>
+          </div>
+        </section>
+
+        <section class="sec" id="alerts">
+          <div class="sec-head"><h3>Alerts</h3><span>toast notifications</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Enable notifications</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Enable notifications"></button></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Notify when quota is low</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Notify when quota is low"></button>
+              <div class="slider-wrap" style="width:190px"><input type="range" min="5" max="50" value="20" data-fmt="pct"><span class="chip">20%</span></div></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Notify when quota is exhausted</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Notify when quota is exhausted"></button></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Notify when quota resets</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="false" aria-label="Notify when quota resets"></button></div>
+          </div>
+        </section>
+
+        <section class="sec" id="updates">
+          <div class="sec-head"><h3>Updates</h3><span>version &amp; update checks</span></div>
+          <div class="kv"><span class="k">Current version</span><span class="v">1.4.2</span></div>
+          <div class="kv"><span class="k">Last checked</span><span class="v">Today, 09:41 · up to date</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Check for updates automatically</div><div class="d">Checked daily in the background. Downloads still require your approval.</div></div>
+            <div class="row-ctrl"><button class="switch" role="switch" aria-checked="true" aria-label="Check for updates automatically"></button></div>
+          </div>
+          <div class="row">
+            <div class="row-text"><div class="l">Check now</div></div>
+            <div class="row-ctrl"><button class="btn sm ghost">Check now</button></div>
+          </div>
+        </section>
+
+        <section class="sec" id="accounts">
+          <div class="sec-head"><h3>Accounts</h3><span>sign-in changes take effect immediately</span></div>
+          <div class="account"><button class="btn sm ghost">Sign out</button><span style="font-weight:600">Claude</span><span class="st" style="color:var(--green)">Signed in</span></div>
+          <div class="account"><button class="btn sm ghost">Sign in</button><span style="font-weight:600">OpenCode</span><span class="st" style="color:var(--muted)">Not signed in</span></div>
+          <div class="account"><button class="btn sm ghost">Add API key</button><span style="font-weight:600">Mistral</span><span class="st" style="color:var(--orange)">Key stored</span></div>
+        </section>
+
+        <section class="sec" id="diagnostics">
+          <div class="sec-head"><h3>Diagnostics</h3><span>logs</span></div>
+          <div class="row">
+            <div class="row-text"><div class="l">Open logs folder</div><div class="d">%AppData%\AiMeter\logs</div></div>
+            <div class="row-ctrl"><button class="btn sm ghost">Open logs folder</button></div>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="actions">
+        <span class="dirty show" id="dirty">Unsaved changes — previewed live on the widget</span>
+        <div class="sp"></div>
+        <button class="btn ghost">Cancel</button>
+        <button class="btn primary">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const sheet = document.getElementById('sheet');
+  const idxItems = [...document.querySelectorAll('.idx-item')];
+  const secs = [...document.querySelectorAll('.sec')];
+
+  // click -> scroll to section
+  idxItems.forEach(b => b.addEventListener('click', () => {
+    document.getElementById(b.dataset.sec).scrollIntoView({behavior:'smooth', block:'start'});
+  }));
+
+  // scroll-spy
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      idxItems.forEach(b => b.classList.toggle('active', b.dataset.sec === en.target.id));
+    });
+  }, {root: sheet, rootMargin: '-15% 0px -70% 0px'});
+  secs.forEach(s => spy.observe(s));
+
+  // search filters sections + index
+  document.getElementById('q').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    secs.forEach(s => { s.style.display = s.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+    idxItems.forEach(b => {
+      const sec = document.getElementById(b.dataset.sec);
+      b.style.display = sec.style.display === 'none' ? 'none' : '';
+    });
+  });
+
+  // controls
+  document.querySelectorAll('.switch').forEach(s => s.addEventListener('click', () => {
+    s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true');
+    document.getElementById('dirty').classList.add('show');
+  }));
+  document.querySelectorAll('input[type=range]').forEach(r => {
+    const chip = r.parentElement.querySelector('.chip');
+    const fmt = r.dataset.fmt;
+    const upd = () => {
+      r.style.setProperty('--fill', (r.value - r.min) / (r.max - r.min) * 100 + '%');
+      chip.textContent = fmt === 'pct' ? r.value + '%' : fmt === 'px' ? r.value + 'px' : r.value;
+    };
+    r.addEventListener('input', () => { upd(); document.getElementById('dirty').classList.add('show'); });
+    upd();
+  });
+  document.querySelectorAll('.segmented').forEach(seg => seg.addEventListener('click', e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === e.target));
+    document.getElementById('dirty').classList.add('show');
+  }));
+  document.querySelectorAll('select.combo, input.text').forEach(el => el.addEventListener('change', () => document.getElementById('dirty').classList.add('show')));
+</script>
+</body>
+</html>
