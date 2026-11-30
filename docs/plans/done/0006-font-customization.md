@@ -1,7 +1,8 @@
 # Widget font customization, with the Ubuntu fonts bundled — plan
 
 **Date:** 2026-11-20
-**Status:** Proposed, not started
+**Status:** Implemented 2026-11-30 — commits `ee430e3`, `b355e8e`, `971673e`.
+The visual manual pass and the `docs/settings.png` refresh are not done; they remain for the user.
 **Out of scope:** font weight/style settings; separate fonts per text role (label vs numbers);
 changing the font of the Settings, Update and auth windows; the newer variable "Ubuntu Sans"
 family.

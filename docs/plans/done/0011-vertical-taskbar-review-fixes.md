@@ -2,7 +2,8 @@
 
 **Date:** 2026-11-20
 **Status:** Implemented 2026-11-20 — commits `3857cd0`, `5c75fea`, `0a3ca0d`, `e0baaf2`,
-`5055ee5`, `08ddffc`, `906a741`. The manual checks below are not done.
+`5055ee5`, `08ddffc`, `906a741`. The manual checks below are not done; their still-valid rows
+are consolidated in [0014](0014-vertical-bars.md).
 **Follows:** [0010-vertical-taskbar-layout.md](0010-vertical-taskbar-layout.md)
 (implemented in `90d1321`..`db56325`)
 **Out of scope:** the cosmetic items that plan leaves open (the 80px vertical window for

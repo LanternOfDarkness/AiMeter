@@ -1,7 +1,8 @@
 # Settings: live preview for every setting, with Save and Cancel — plan
 
 **Date:** 2026-11-20
-**Status:** Proposed, not started
+**Status:** Implemented 2026-11-30 — commits `a6168ab`, `6f66679`.
+The manual checks below are not done; they remain for the user.
 **Out of scope:** "Reset to defaults"; undo history; account login/logout (stays immediate,
 see D4).
 

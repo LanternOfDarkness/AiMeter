@@ -1,7 +1,11 @@
 # Vertical bars (bar orientation switch) — plan
 
 **Date:** 2026-11-30
-**Status:** Proposed — not yet implemented.
+**Status:** Implemented 2026-11-30 — commits `c504cc6`, `cd5dd48`. It builds on the implemented
+[0010](0010-vertical-taskbar-layout.md) and
+[0011](0011-vertical-taskbar-review-fixes.md), whose still-unexecuted manual rows are
+folded into Manual checks below, making this plan self-contained. The manual checks below are
+not done; they remain for the user.
 **User decisions (2026-11-30):** the Deskband bottom-edge gate is relaxed (Deskband may attach to a
 left/right taskbar, with the 10 s attach latch as the guard), and the Horizontal/Vertical override
 applies uniformly in all modes, Taskbar mode included.
@@ -178,26 +182,59 @@ A 90° mirror of `CompactMetricRow`, one column per metric:
   edges, asserting Auto preserves today's combinations (Taskbar+Bottom → vertical columns,
   Taskbar+Left → horizontal rows, Compact/Deskband+Bottom → horizontal) and the new one
   (Compact/Deskband+Left/Right → vertical).
-- `DeskbandAvailabilityTests`: non-bottom edges no longer block; OS support and the latch still
-  do. Update any `NextLayoutMode` fixtures that encoded the edge in `deskbandSupported`.
+- `DeskbandAvailabilityTests`: `IsAvailable_follows_the_primary_edge` loses its premise — a
+  non-bottom edge no longer makes `IsAvailable` false; repurpose it to assert that, and keep the
+  latch/relay tests unchanged. OS support and the latch still block.
+- `WidgetLayoutModeTests`: `IsDeskbandAvailable` loses the edge term and (per step 6) the
+  parameter entirely — rewrite the edge fixtures (`…_primary_edge_is_bottom`,
+  `…_but_primary_edge_is_not_bottom`) and the `NextLayoutMode` fixtures that encoded the edge
+  in `deskbandSupported`.
+- `SettingsViewModelResyncTests`: step 6 deletes `IsDeskbandEdgeBlocked` — update
+  `MarkUnavailable_raises_property_changed_for_availability_and_latch`, which asserts it twice
+  (once in its `changed` list).
 - Existing suite must stay green (`dotnet test tests/AiMeter.Tests -c Release`); no behavior
   covered by current tests changes except the deskband gate.
 
 ## Manual checks
 
-- Left taskbar, Auto, each mode: Compact shows vertical columns; Deskband (if the shell can
-  host it) shows vertical columns; Taskbar shows rows (unchanged).
-- Right taskbar mirror; top taskbar unchanged everywhere.
-- Force Horizontal and Vertical in each mode, including against geometry (Taskbar + bottom +
-  Vertical; Taskbar + left + Horizontal) — confirm clipping is contained to the docked window.
-- Move the taskbar bottom → left → bottom at runtime: orientation follows without restart;
-  Deskband detaches/reattaches with the floating Taskbar fallback in between.
-- Deskband on a Windhawk/ExplorerPatcher/StartAllBack vertical taskbar: attach succeeds and
-  renders vertical columns, or the 10 s latch falls back to Taskbar with the Settings hint.
-- Money metrics (unbounded → collapsed track), stale metrics, `ShowNumericValues` off
-  (value line hidden, columns shrink), custom labels ellipsize at `BarWidth`.
-- 1 / 4 / 8 metrics in vertical Compact (window grows rightward, never wraps).
-- 100 % and 150 % DPI.
+Rows 1–8 are this plan's. The rest carry over, still unexecuted, from
+[0010](done/0010-vertical-taskbar-layout.md) and [0011](done/0011-vertical-taskbar-review-fixes.md).
+0010's "Deskband comes back when the taskbar returns to the bottom" row and 0011's
+"Deskband → left-taskbar fallback" row are superseded by rows 4–5: the bottom-edge gate this
+plan removes was their trigger.
+
+1. Left taskbar, Auto, each mode: Compact shows vertical columns; Deskband (if the shell can
+   host it) shows vertical columns; Taskbar shows rows (unchanged).
+2. Right taskbar mirror; top taskbar unchanged everywhere.
+3. Force Horizontal and Vertical in each mode, including against geometry (Taskbar + bottom +
+   Vertical; Taskbar + left + Horizontal) — confirm clipping is contained to the docked window.
+4. Move the taskbar bottom → left → bottom at runtime: orientation follows without restart;
+   Deskband detaches/reattaches with the floating Taskbar fallback in between.
+5. Deskband on a Windhawk/ExplorerPatcher/StartAllBack vertical taskbar: attach succeeds and
+   renders vertical columns, or the 10 s latch falls back to Taskbar with the Settings hint.
+6. Money metrics (unbounded → collapsed track), stale metrics, `ShowNumericValues` off
+   (value line hidden, columns shrink), custom labels ellipsize at `BarWidth`.
+7. 1 / 4 / 8 metrics with numeric values on and off: vertical Compact grows rightward, never
+   wraps; hover the controls with 1 metric (no resize jump).
+8. 100 % and 150 % DPI.
+9. Windows 10 with the taskbar on the left and right, at 100 % and 150 % DPI (0010).
+10. Windows 10 with a vertical taskbar dragged very wide: the width cap holds (0010).
+11. Windows 11 with a vertical taskbar from ExplorerPatcher, StartAllBack or Windhawk: edge
+    detection and docking are correct (0010).
+12. Windows 11 with ExplorerPatcher or StartAllBack at the **bottom**, in Deskband mode: the
+    attach-timeout fallback lands the widget in exactly one place — floating, never both in the
+    taskbar and floating (0010 + 0011 step 6).
+13. Force an attach failure, then click the widget's layout button repeatedly: it cycles
+    Taskbar ↔ Compact; Settings shows the latch hint with Deskband disabled (0011 step 1).
+14. Restart Explorer — once attached, and again during the 10 s attach window: the widget ends
+    up attached once, or floating if the attach fails, never missing (0010 + 0011 step 5).
+15. Deskband → forced Taskbar fallback (e.g. a failed reattach after a taskbar move): the
+    widget lands at `TaskbarDockTop`, or centred if none is saved, not in the bottom-left
+    corner (0011 step 3).
+16. Change the primary display from 100 % to 150 % without signing out, in Taskbar mode with a
+    bottom and with a left taskbar: the dock thickness matches the taskbar (0011 step 2).
+17. Two monitors with the taskbar on the left of the secondary one (0010).
+18. An auto-hiding left taskbar (0010).
 
 ## Decisions
 

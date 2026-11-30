@@ -1,7 +1,8 @@
 # First launch: Start → Sign in → Customize → Rename bars — plan
 
 **Date:** 2026-11-20
-**Status:** Proposed, not started
+**Status:** Implemented 2026-11-30 — commits `7e3cb4d`, `0e4b208`, `bea954b`, `6907f20`.
+The manual checks below are not done; they remain for the user.
 **Depends on:** `0007-settings-preview-save-cancel.md` (edit session, live metric
 options). Can be built without it by applying changes directly, but then Back/close cannot
 undo the Customize step.
@@ -49,6 +50,7 @@ It can be re-run later from Settings → General.
 | D8 | The bar editor (checkbox, label, colour) is extracted into one `MetricOptionsEditor` user control used by both Settings → Metrics and the wizard, so they cannot drift. |
 | D9 | After Finish: show a tray notification "AiMeter is in your tray. Click the icon for details." so the user knows where the app went. |
 | D10 | Customize pre-selects **Compact**, the existing default layout (confirmed 2026-11-20). |
+| D11 | Step 2 lists every provider as a card. With only two (Claude, OpenCode) there is nothing to collapse under "More services". (Review 2026-11-30, resolves the former open question.) |
 
 ## Flow
 
@@ -189,8 +191,8 @@ README "Getting started" rewritten around the wizard; `docs/design.md`; `CHANGEL
 
 ## Open questions
 
-- Should step 2 show providers the user is unlikely to use (OpenCode) collapsed under
-  "More services"? Proposed: show both; there are only two.
+None. Reviewed 2026-11-30: the step-2 provider-list question is settled by D11 — show
+every provider as a card.
 
 ## Order
 

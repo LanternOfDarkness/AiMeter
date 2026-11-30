@@ -2,7 +2,8 @@
 
 **Date:** 2026-11-20
 **Status:** Implemented 2026-11-20 — commits `90d1321`, `fb44558`, `7b6af15`, `5fbc7bd`,
-`daea37e`, `2d508ca`, `1788a59`, `0149817`, `db56325`. Manual taskbar-edge checks are not done.
+`daea37e`, `2d508ca`, `1788a59`, `0149817`, `db56325`. Manual taskbar-edge checks are not done;
+their still-valid rows are consolidated in [0014](0014-vertical-bars.md).
 **Out of scope:** a dedicated top-edge layout (Top reuses the bottom layout, flipped); a manual dock-edge override setting
 
 ## Implementation status (2026-11-20)
@@ -261,6 +262,9 @@ taskbar. Only the `Width`/`MaxWidth` clearing from step 4 applies.
   shows the latch hint with Deskband disabled (review-fixes step 1).
 - Restart Explorer during the 10 s attach window: the widget ends up attached once, or
   floating if the attach fails, never missing (review-fixes step 5).
+- Force an attach to time out (e.g. by suspending Explorer for >10 s with Deskband selected):
+  the widget ends up in exactly one place — floating, not both in the taskbar and floating
+  (review-fixes step 6).
 
 ## Decisions
 
