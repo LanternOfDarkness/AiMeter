@@ -121,7 +121,7 @@ public class UninstallServiceTests
     }
 
     [Fact]
-    public void Installer_batch_waits_for_each_uninstaller_image_and_manual_batch_does_not()
+    public void Installer_batch_starts_one_waiting_uninstaller_per_path_and_never_polls_processes()
     {
         var plan = new UninstallPlan(
             UninstallMechanism.Installer,
@@ -132,19 +132,11 @@ public class UninstallServiceTests
 
         var batch = CreateService(new FakeStartupManager(), new FakeProcessLauncher()).BuildBatchScript(plan);
 
-        var startA = $"start /wait \"\" \"{UninstallerA}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
-        var startB = $"start /wait \"\" \"{UninstallerB}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
-        var waitA = WaitLineFor("unins000");
-        var waitB = WaitLineFor("unins001");
-
-        batch.Should().Contain(waitA);
-        batch.Should().Contain(waitB);
-        batch.IndexOf(startA, StringComparison.Ordinal)
-            .Should().BeLessThan(batch.IndexOf(waitA, StringComparison.Ordinal));
-        batch.IndexOf(waitA, StringComparison.Ordinal)
-            .Should().BeLessThan(batch.IndexOf(startB, StringComparison.Ordinal));
-        batch.IndexOf(startB, StringComparison.Ordinal)
-            .Should().BeLessThan(batch.IndexOf(waitB, StringComparison.Ordinal));
+        batch.Should().Contain($"start /wait \"\" \"{UninstallerA}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART");
+        batch.Should().Contain($"start /wait \"\" \"{UninstallerB}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART");
+        (batch.Split("start /wait").Length - 1).Should().Be(2, "one start /wait per live uninstaller and nothing else");
+        batch.Should().NotContain("Get-Process");
+        batch.Should().NotContain("Start-Sleep");
 
         var manualBatch = CreateService(new FakeStartupManager(), new FakeProcessLauncher()).BuildBatchScript(ManualPlan());
         manualBatch.Should().NotContain("Get-Process -Name");
@@ -307,9 +299,6 @@ public class UninstallServiceTests
         }
     }
 
-    private static string WaitLineFor(string imageName) =>
-        $"powershell -NoProfile -Command \"$n='{imageName}'; for($i=0;$i -lt 120;$i++){{ if(-not (Get-Process -Name $n -ErrorAction SilentlyContinue)){{ break }}; Start-Sleep -Milliseconds 500 }}\"";
-
     private sealed class RecordingStartupManager : IStartupManager
     {
         private readonly FakeProcessLauncher _launcher;
@@ -346,10 +335,10 @@ public class UninstallServiceTests
             if (!enabled)
             {
                 DisableCalls++;
+                BatchExistedOnDisable = File.Exists(_batchPath);
+                LaunchesOnDisable = _launcher.StartInfos.Count;
             }
 
-            BatchExistedOnDisable = File.Exists(_batchPath);
-            LaunchesOnDisable = _launcher.StartInfos.Count;
             Registration = enabled ? StartupRegistration.CurrentExe : StartupRegistration.NotRegistered;
             RegisteredPath = enabled ? ExePath : null;
             Changed?.Invoke(this, EventArgs.Empty);

@@ -694,7 +694,7 @@ public partial class SettingsViewModel : ObservableObject
 
         if (plan.HasStaleInstaller)
         {
-            lines.Add("Leftover shortcuts, Add/Remove-Programs entry and program files from an earlier install");
+            lines.Add("Note: shortcuts, Add/Remove-Programs entry and program files left by an earlier install will stay behind");
         }
 
         return lines;

@@ -183,12 +183,9 @@ public sealed class UninstallService : IUninstallService
         {
             foreach (var uninstaller in plan.UninstallerPaths)
             {
+                // Inno's first phase exits only after the second phase's WM_KillFirstPhase, so
+                // start /wait already covers the whole uninstall and keeps AppIds serialized.
                 Line($"start /wait \"\" \"{uninstaller}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART");
-
-                // start /wait only waits for the bootstrap; poll until the real uninstaller image exits
-                // (60 s cap) so two AppIds cannot tear down the same directory and ARP keys concurrently.
-                var imageName = Path.GetFileNameWithoutExtension(uninstaller);
-                Line($"powershell -NoProfile -Command \"$n='{imageName}'; for($i=0;$i -lt 120;$i++){{ if(-not (Get-Process -Name $n -ErrorAction SilentlyContinue)){{ break }}; Start-Sleep -Milliseconds 500 }}\"");
             }
         }
         else if (!string.IsNullOrWhiteSpace(plan.ExePath))

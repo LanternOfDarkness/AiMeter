@@ -259,8 +259,8 @@ public sealed class SettingsViewModelTests : IDisposable
         vm.UninstallCommand.Execute(null);
 
         shownLines.Should().NotBeNull();
-        shownLines!.Should().Contain(l => l.StartsWith("Leftover shortcuts", StringComparison.Ordinal));
-        shownLines!.Last().Should().StartWith("Leftover shortcuts",
+        shownLines!.Should().Contain("Note: shortcuts, Add/Remove-Programs entry and program files left by an earlier install will stay behind");
+        shownLines!.Last().Should().Be("Note: shortcuts, Add/Remove-Programs entry and program files left by an earlier install will stay behind",
             "the leftover warning is the last line of the list");
     }
 
@@ -288,8 +288,8 @@ public sealed class SettingsViewModelTests : IDisposable
 
         shownLines.Should().NotBeNull();
         shownLines!.Should().Contain("The program, its Start-Menu and desktop shortcuts, and its Add/Remove-Programs entry");
-        shownLines.Should().Contain(l => l.StartsWith("Leftover shortcuts", StringComparison.Ordinal));
-        shownLines!.Last().Should().StartWith("Leftover shortcuts",
+        shownLines.Should().Contain("Note: shortcuts, Add/Remove-Programs entry and program files left by an earlier install will stay behind");
+        shownLines!.Last().Should().Be("Note: shortcuts, Add/Remove-Programs entry and program files left by an earlier install will stay behind",
             "the leftover warning is the last line of the list");
     }
 
