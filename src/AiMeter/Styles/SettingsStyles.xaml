@@ -136,6 +136,16 @@
         <Setter Property="Margin" Value="0,0,0,6" />
     </Style>
 
+    <!-- Danger-zone section title: the sheet title in red. -->
+    <Style x:Key="DangerSectionTitle" TargetType="TextBlock" BasedOn="{StaticResource SheetSectionTitle}">
+        <Setter Property="Foreground" Value="#FF6B6B" />
+    </Style>
+
+    <!-- Red status/hint text for the danger section. -->
+    <Style x:Key="DangerStatusHint" TargetType="TextBlock" BasedOn="{StaticResource RowHint}">
+        <Setter Property="Foreground" Value="#FF6B6B" />
+    </Style>
+
     <!-- One setting row: transparent until hovered (mockup B .row:hover). -->
     <Style x:Key="SettingRow" TargetType="Border">
         <Setter Property="Background" Value="Transparent" />
@@ -274,6 +284,21 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Destructive action button. Reuses the implicit template, whose white hover overlay would
+         wash the red out, so the hover sets a darker red underneath to keep it dark red. -->
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="#C0392B" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Padding" Value="16,0" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="#A93226" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Themed dark ScrollBar applied implicitly to every ScrollViewer in the window. -->
