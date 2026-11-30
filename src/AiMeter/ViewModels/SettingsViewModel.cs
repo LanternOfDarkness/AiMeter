@@ -34,7 +34,7 @@ public partial class SettingsViewModel : ObservableObject
     private bool _launchDraftTouched;
     private bool _suppressMetricWriteThrough;
     private bool _setupAfterConfirm;
-    private readonly List<FontChoice> _fontChoices = new();
+    private readonly ObservableCollection<FontChoice> _fontChoices = new();
     private bool _buildingFontChoices;
 
     public AppConfig Config => _settingsManager.Current;
@@ -269,7 +269,10 @@ public partial class SettingsViewModel : ObservableObject
             choices.AddRange(_fontCatalog.InstalledFonts);
 
             _fontChoices.Clear();
-            _fontChoices.AddRange(choices);
+            foreach (var choice in choices)
+            {
+                _fontChoices.Add(choice);
+            }
         }
         finally
         {
