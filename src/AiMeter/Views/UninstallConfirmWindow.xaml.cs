@@ -9,8 +9,8 @@ namespace AiMeter.Views;
 
 /// <summary>
 /// Confirmation before the in-app uninstall (plan 0017 D7). The caller sets <see cref="Window.Owner"/>
-/// and reads <see cref="Confirmed"/> after <see cref="Window.ShowDialog"/>; cancel, Esc and the
-/// title-bar close all leave it false.
+/// and reads <see cref="Window.DialogResult"/> after <see cref="Window.ShowDialog"/>; cancel, Esc
+/// and the title-bar close all leave it false or null.
 /// </summary>
 public partial class UninstallConfirmWindow : Window
 {
@@ -26,11 +26,5 @@ public partial class UninstallConfirmWindow : Window
 
     public IReadOnlyList<string> Removals { get; }
 
-    public bool Confirmed { get; private set; }
-
-    private void Uninstall_Click(object sender, RoutedEventArgs e)
-    {
-        Confirmed = true;
-        Close();
-    }
+    private void Uninstall_Click(object sender, RoutedEventArgs e) => DialogResult = true;
 }

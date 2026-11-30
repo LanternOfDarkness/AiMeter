@@ -211,4 +211,115 @@ public sealed class SettingsViewModelTests : IDisposable
         vm.UninstallStatus.Should().Be("Uninstall is not available in this build.");
         vm.HasUninstallStatus.Should().BeTrue();
     }
+
+    [Fact]
+    public void A_failing_plan_reports_the_error_and_does_not_confirm_or_shut_down()
+    {
+        var settings = new SettingsManager(_path);
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var uninstall = new FakeUninstallService { PlanException = new InvalidOperationException("HKCU is gone") };
+        var confirms = 0;
+        var shutdowns = 0;
+        var vm = BuildVm(settings, manager, uninstall: uninstall,
+            confirmUninstall: _ =>
+            {
+                confirms++;
+                return true;
+            },
+            shutdown: () => shutdowns++);
+
+        vm.UninstallCommand.Execute(null);
+
+        confirms.Should().Be(0);
+        uninstall.UninstallCallCount.Should().Be(0);
+        shutdowns.Should().Be(0);
+        vm.UninstallStatus.Should().Be("Uninstall could not check what is installed.");
+        vm.HasUninstallStatus.Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_manual_plan_with_a_stale_installer_warns_about_the_leftovers()
+    {
+        var settings = new SettingsManager(_path);
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var uninstall = new FakeUninstallService
+        {
+            Plan = new UninstallPlan(UninstallMechanism.Manual,
+                Array.Empty<string>(), @"C:\Apps\AiMeter.exe", true, @"%AppData%\AiMeter"),
+        };
+        IReadOnlyList<string>? shownLines = null;
+        var vm = BuildVm(settings, manager, uninstall: uninstall,
+            confirmUninstall: lines =>
+            {
+                shownLines = lines;
+                return false;
+            },
+            shutdown: () => { });
+
+        vm.UninstallCommand.Execute(null);
+
+        shownLines.Should().NotBeNull();
+        shownLines!.Should().Contain(l => l.StartsWith("Leftover shortcuts", StringComparison.Ordinal));
+        shownLines.Last().Should().StartWith("Leftover shortcuts",
+            "the leftover warning is the last line of the list");
+    }
+
+    [Fact]
+    public void An_installer_plan_with_a_stale_installer_lists_both_the_installer_and_leftovers()
+    {
+        var settings = new SettingsManager(_path);
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var uninstall = new FakeUninstallService
+        {
+            Plan = new UninstallPlan(UninstallMechanism.Installer,
+                new[] { @"C:\Program Files\AiMeter\unins000.exe" }, @"C:\Program Files\AiMeter\AiMeter.exe",
+                true, @"%AppData%\AiMeter"),
+        };
+        IReadOnlyList<string>? shownLines = null;
+        var vm = BuildVm(settings, manager, uninstall: uninstall,
+            confirmUninstall: lines =>
+            {
+                shownLines = lines;
+                return false;
+            },
+            shutdown: () => { });
+
+        vm.UninstallCommand.Execute(null);
+
+        shownLines.Should().NotBeNull();
+        shownLines!.Should().Contain("The program, its Start-Menu and desktop shortcuts, and its Add/Remove-Programs entry");
+        shownLines.Should().Contain(l => l.StartsWith("Leftover shortcuts", StringComparison.Ordinal));
+        shownLines.Last().Should().StartWith("Leftover shortcuts",
+            "the leftover warning is the last line of the list");
+    }
+
+    [Fact]
+    public void A_manual_plan_without_an_exe_path_never_confirms_or_uninstalls()
+    {
+        var settings = new SettingsManager(_path);
+        var manager = new ProviderManager(new IProvider[] { new FakeProvider() }, settings);
+        var uninstall = new FakeUninstallService
+        {
+            Plan = new UninstallPlan(UninstallMechanism.Manual,
+                Array.Empty<string>(), string.Empty, false, @"%AppData%\AiMeter"),
+        };
+        var confirms = 0;
+        var shutdowns = 0;
+        var vm = BuildVm(settings, manager, uninstall: uninstall,
+            confirmUninstall: _ =>
+            {
+                confirms++;
+                return true;
+            },
+            shutdown: () => shutdowns++);
+
+        vm.UninstallCommand.Execute(null);
+
+        confirms.Should().Be(0, "there is nothing to remove, so no dialog may promise it");
+        uninstall.UninstallCallCount.Should().Be(0);
+        shutdowns.Should().Be(0);
+        vm.UninstallStatus.Should().Be(
+            "AiMeter could not locate its own program file, so the uninstall was not started.");
+        vm.HasUninstallStatus.Should().BeTrue();
+    }
 }

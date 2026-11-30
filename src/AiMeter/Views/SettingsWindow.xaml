@@ -924,7 +924,7 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- ===== danger (General -> UNINSTALL) ===== -->
+                        <!-- ===== danger (sheet section: UNINSTALL) ===== -->
                         <StackPanel Tag="danger" Margin="0,0,0,8">
                             <Grid Margin="0,0,0,2">
                                 <Grid.ColumnDefinitions>

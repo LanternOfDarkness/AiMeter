@@ -12,6 +12,9 @@ public sealed class FakeUninstallService : IUninstallService
 
     public UninstallResult Result { get; set; } = new(true, null);
 
+    /// <summary>Thrown by <see cref="BuildPlan"/> when set, like a failing registry probe.</summary>
+    public Exception? PlanException { get; set; }
+
     public int BuildPlanCallCount { get; private set; }
 
     public int UninstallCallCount { get; private set; }
@@ -19,6 +22,7 @@ public sealed class FakeUninstallService : IUninstallService
     public UninstallPlan BuildPlan()
     {
         BuildPlanCallCount++;
+        if (PlanException is not null) throw PlanException;
         return Plan;
     }
 

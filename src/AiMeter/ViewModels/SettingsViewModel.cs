@@ -361,7 +361,8 @@ public partial class SettingsViewModel : ObservableObject
             "Diagnostics logs Open logs folder %AppData%\\AiMeter\\logs"),
         new("danger", "Uninstall", "removes logins, logs and the program",
             "M5,7H19 M9.5,7V4.5H14.5V7 M7,7L8,20H16L17,7 M10.5,10.5V16.5 M13.5,10.5V16.5",
-            "Uninstall removes logins, logs and the program Uninstall AiMeter "
+            "Uninstall removes logins, logs and the program "
+            + "removes everything AiMeter left on this machine Uninstall AiMeter "
             + "Removes logins, logs, settings and the program itself. This cannot be undone."),
     };
 
@@ -649,6 +650,12 @@ public partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        if (plan.Mechanism == UninstallMechanism.Manual && string.IsNullOrWhiteSpace(plan.ExePath))
+        {
+            UninstallStatus = "AiMeter could not locate its own program file, so the uninstall was not started.";
+            return;
+        }
+
         _uninstallOwner = window;
         if (!_confirmUninstall(BuildRemovalLines(plan))) return;
 
@@ -683,10 +690,11 @@ public partial class SettingsViewModel : ObservableObject
         else
         {
             lines.Add($"The program file ({plan.ExePath})");
-            if (plan.HasStaleInstaller)
-            {
-                lines.Add("Leftover shortcuts, Add/Remove-Programs entry and program files from an earlier install");
-            }
+        }
+
+        if (plan.HasStaleInstaller)
+        {
+            lines.Add("Leftover shortcuts, Add/Remove-Programs entry and program files from an earlier install");
         }
 
         return lines;
@@ -702,7 +710,7 @@ public partial class SettingsViewModel : ObservableObject
             dialog.Owner = owner;
         }
 
-        return dialog.ShowDialog() == true && dialog.Confirmed;
+        return dialog.ShowDialog() == true;
     }
 
     private static Window? VisibleSettingsWindow() =>
