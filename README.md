@@ -217,7 +217,7 @@ Add `--self-contained true` for a ~65 MB exe that doesn't need the .NET runtime 
 still required).
 
 **Installer (optional, not published).** `installer/aimeter.iss` builds a per-user
-[Inno Setup 6](https://jrsoftware.org/isinfo.php) installer from the publish output
+[Inno Setup 6.3+](https://jrsoftware.org/isinfo.php) installer from the publish output
 (`iscc installer/aimeter.iss`; `aimeter-full.iss` for the self-contained variant). It installs
 to `%LocalAppData%\Programs\AiMeter` without an admin prompt, can add a startup entry and a
 desktop shortcut, and installs the .NET and WebView2 runtimes if they're missing. Uninstalling

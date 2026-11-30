@@ -1,4 +1,4 @@
-; AiMeter installer - self-contained variant (Inno Setup 6+).
+; AiMeter installer - self-contained variant (Inno Setup 6.3+; UninstallSilent needs 6.3).
 ;
 ; This is the "full" build: the published payload is self-contained (~65-75 MB), so the
 ; .NET 10 Desktop Runtime prerequisite is NOT needed and has been removed below. The

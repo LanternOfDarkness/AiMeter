@@ -1,4 +1,4 @@
-; AiMeter installer (Inno Setup 6+).
+; AiMeter installer (Inno Setup 6.3+; UninstallSilent needs 6.3).
 ;
 ; Build flow:
 ;   dotnet publish src/AiMeter/AiMeter.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish\win-x64
