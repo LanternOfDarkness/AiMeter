@@ -115,15 +115,21 @@ end;
 // Optional cleanup: settings/logs live in %AppData%\AiMeter, outside {app}, so the default
 // uninstall leaves them untouched. Ask once, at the very start of uninstall, whether to
 // remove them too - a plain confirmation dialog stands in for a dedicated uninstall-wizard
-// checkbox page, which Inno's uninstaller doesn't support out of the box.
+// checkbox page, which Inno's uninstaller doesn't support out of the box. The in-app
+// Uninstall AiMeter button (Settings -> Uninstall) is the preferred removal route: it runs
+// this uninstaller silently and wipes the user data itself, so this prompt is for
+// interactive Add/Remove-Programs uninstalls only.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   AppDataDir: String;
 begin
   if CurUninstallStep = usUninstall then
   begin
-    RemoveUserDataConfirmed := MsgBox('Also remove AiMeter settings and logs (%AppData%\AiMeter)?',
-      mbConfirmation, MB_YESNO) = IDYES;
+    if not UninstallSilent() then
+    begin
+      RemoveUserDataConfirmed := MsgBox('Also remove AiMeter settings and logs (%AppData%\AiMeter)?',
+        mbConfirmation, MB_YESNO) = IDYES;
+    end;
   end
   else if CurUninstallStep = usPostUninstall then
   begin
