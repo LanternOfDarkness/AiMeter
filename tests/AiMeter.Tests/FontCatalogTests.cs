@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using AiMeter.Services;
+using Microsoft.Extensions.Logging;
 using FluentAssertions;
 using Xunit;
 
@@ -94,6 +95,40 @@ public class FontCatalogTests
             consolas.Should().BeSameAs(catalog.Resolve("CONSOLAS"));
             consolas.Should().BeSameAs(catalog.Resolve("No Such Font 123"));
         });
+    }
+
+    [Fact]
+    public void Resolve_logs_one_warning_per_missing_font()
+    {
+        RunSta(() =>
+        {
+            var logger = new RecordingLogger();
+            var catalog = new FontCatalog(logger);
+
+            catalog.Resolve("No Such Font 123");
+            catalog.Resolve("no such font 123");
+
+            logger.Warnings.Should().ContainSingle().Which
+                .Should().Be("Stored font 'No Such Font 123' is not installed; falling back to Consolas.");
+        });
+    }
+
+    private sealed class RecordingLogger : ILogger<FontCatalog>
+    {
+        public List<string> Warnings { get; } = new();
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning)
+            {
+                Warnings.Add(formatter(state, exception));
+            }
+        }
     }
 
     [Fact]

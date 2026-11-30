@@ -13,7 +13,7 @@ public class StaleAgeConverterTests
     private static object Age(DateTime? lastUpdated, DateTime now)
     {
         var conv = new StaleAgeConverter();
-        return conv.Convert(new object?[] { lastUpdated, now }, typeof(string), null!, Ci);
+        return conv.Convert((object[])new object?[] { lastUpdated, now }, typeof(string), null!, Ci);
     }
 
     [Fact]

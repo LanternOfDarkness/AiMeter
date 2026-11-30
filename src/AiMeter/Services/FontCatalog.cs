@@ -1,5 +1,5 @@
+using Microsoft.Extensions.Logging;
 using System.Windows.Media;
-
 namespace AiMeter.Services;
 
 public sealed record FontChoice(
@@ -22,6 +22,15 @@ public interface IFontCatalog
 
 public sealed class FontCatalog : IFontCatalog
 {
+
+    private readonly ILogger<FontCatalog>? _logger;
+    private readonly HashSet<string> _warnedKeys = new(StringComparer.OrdinalIgnoreCase);
+
+    public FontCatalog(ILogger<FontCatalog>? logger = null)
+    {
+        _logger = logger;
+    }
+
     private const string BundledPrefix = "bundled:";
 
     private static readonly FontFamily Fallback = new("Consolas");
@@ -80,9 +89,22 @@ public sealed class FontCatalog : IFontCatalog
             {
                 return installed;
             }
+
+            WarnMissing(key);
         }
 
         return Fallback;
+    }
+
+    /// <summary>Logs one warning per missing key so an uninstalled font is reported without spamming.</summary>
+    private void WarnMissing(string key)
+    {
+        lock (_warnedKeys)
+        {
+            if (!_warnedKeys.Add(key)) return;
+        }
+
+        _logger?.LogWarning("Stored font '{Key}' is not installed; falling back to Consolas.", key);
     }
 
     public FontChoice ChoiceFor(string? key)

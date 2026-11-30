@@ -18,7 +18,7 @@ public class FileLoggerTests
     }
 
     private static void LogMessage(ILogger logger, string message) =>
-        logger.Log<object>(LogLevel.Information, new EventId(0), null, null,
+        logger.Log<object>(LogLevel.Information, new EventId(0), null!, null,
             (_, _) => message);
 
     [Fact]
@@ -91,7 +91,7 @@ public class FileLoggerTests
             var logger = new FileLogger(dir, "TestCategory");
             var ex = new InvalidOperationException("boom");
 
-            logger.Log<object>(LogLevel.Error, new EventId(0), null, ex,
+            logger.Log<object>(LogLevel.Error, new EventId(0), null!, ex,
                 (_, _) => "fetch failed");
 
             var content = File.ReadAllText(Directory.GetFiles(dir, "aimeter-*.log").Single());
