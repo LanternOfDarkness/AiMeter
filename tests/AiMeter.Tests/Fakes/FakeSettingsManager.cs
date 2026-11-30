@@ -29,6 +29,8 @@ public sealed class FakeSettingsManager : ISettingsManager
 
     public void Save() => SaveCallCount++;
 
+    public void ApplyPersistentSetting(Action<AppConfig> apply) => apply(Current);
+
     public void BeginEdit() { }
 
     public void CommitEdit() { }

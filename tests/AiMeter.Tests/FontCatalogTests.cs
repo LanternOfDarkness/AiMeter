@@ -82,6 +82,21 @@ public class FontCatalogTests
     }
 
     [Fact]
+    public void Resolve_returns_the_shared_fallback_for_consolas()
+    {
+        RunSta(() =>
+        {
+            var catalog = new FontCatalog();
+
+            var consolas = catalog.Resolve("consolas");
+
+            consolas.Source.Should().Be("Consolas");
+            consolas.Should().BeSameAs(catalog.Resolve("CONSOLAS"));
+            consolas.Should().BeSameAs(catalog.Resolve("No Such Font 123"));
+        });
+    }
+
+    [Fact]
     public void Installed_lookup_is_case_insensitive()
     {
         RunSta(() =>

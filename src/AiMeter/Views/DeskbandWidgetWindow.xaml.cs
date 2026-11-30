@@ -100,7 +100,7 @@ public partial class DeskbandWidgetWindow : Window
     private void OnConfigChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(AppConfig.WidgetFontSize) or nameof(AppConfig.WidgetFontFamily)
-            or nameof(AppConfig.BarWidth)
+            or nameof(AppConfig.BarWidth) or nameof(AppConfig.BarOrientation)
             or nameof(AppConfig.CompactCellGap) or nameof(AppConfig.CompactColumnGap)
             or nameof(AppConfig.ShowNumericValues))
         {

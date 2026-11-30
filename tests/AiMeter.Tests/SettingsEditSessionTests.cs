@@ -148,6 +148,37 @@ public sealed class SettingsEditSessionTests : IDisposable
     }
 
     [Fact]
+    public void BeginEdit_drops_placeholder_metrics_from_the_snapshot()
+    {
+        var manager = CreateManager();
+        manager.Current.SelectedMetrics = new List<string> { "A", "Claude Error" };
+        manager.Save();
+
+        manager.BeginEdit();
+
+        manager.Current.SelectedMetrics.Should().Equal("A");
+        manager.HasPendingChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Persistent_setting_during_an_edit_survives_save_but_the_preview_does_not()
+    {
+        var manager = CreateManager();
+        manager.Current.WidgetOpacity = 0.9;
+        manager.Current.WidgetVisible = true;
+        manager.Save();
+
+        manager.BeginEdit();
+        manager.Current.WidgetOpacity = 0.3;
+        manager.ApplyPersistentSetting(c => c.WidgetVisible = false);
+        manager.Save();
+
+        var reloaded = CreateManager();
+        reloaded.Current.WidgetVisible.Should().BeFalse();
+        reloaded.Current.WidgetOpacity.Should().Be(0.9);
+    }
+
+    [Fact]
     public void Session_commands_are_no_ops_outside_an_edit()
     {
         var manager = CreateManager();

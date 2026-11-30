@@ -324,7 +324,21 @@
                                   ItemTemplate="{StaticResource FlyoutMetricRow}"
                                   Visibility="{Binding ShowRealContent, Converter={StaticResource BoolToVisibility}}" />
 
-                    <StackPanel Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding ShowSkeleton}" Value="True" />
+                                            <Condition Binding="{Binding HasNoVisibleMetrics}" Value="False" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                         <Border Height="56" Margin="0,0,0,10" Background="#12FFFFFF" CornerRadius="6" />
                         <Border Height="56" Margin="0,0,0,10" Background="#12FFFFFF" CornerRadius="6" />
                         <Border Height="56" Margin="0,0,0,10" Background="#12FFFFFF" CornerRadius="6" />

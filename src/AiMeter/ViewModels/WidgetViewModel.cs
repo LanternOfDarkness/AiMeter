@@ -20,6 +20,7 @@ public partial class WidgetViewModel : ObservableObject
     private readonly IFontCatalog _fontCatalog;
     private readonly SettingsWindow _settingsWindow;
     private readonly IDeskbandAvailability _deskbandAvailability;
+    private readonly OnboardingService? _onboarding;
     private readonly DispatcherTimer _clockTimer;
 
     public ObservableCollection<UsageMetric> Metrics => _providerManager.Metrics;
@@ -87,13 +88,14 @@ public partial class WidgetViewModel : ObservableObject
 
     public WidgetViewModel(IProviderManager providerManager, ISettingsManager settingsManager,
         IFontCatalog fontCatalog, SettingsWindow settingsWindow,
-        IDeskbandAvailability deskbandAvailability)
+        IDeskbandAvailability deskbandAvailability, OnboardingService? onboarding = null)
     {
         _providerManager = providerManager;
         _settingsManager = settingsManager;
         _fontCatalog = fontCatalog;
         _settingsWindow = settingsWindow;
         _deskbandAvailability = deskbandAvailability;
+        _onboarding = onboarding;
         _effectiveLayoutMode = Config.WidgetLayoutMode;
 
         _providerManager.Metrics.CollectionChanged += (s, e) =>
@@ -286,6 +288,8 @@ public partial class WidgetViewModel : ObservableObject
     [RelayCommand]
     private void OpenSettings()
     {
+        if (_onboarding?.TryActivate() == true) return;
+
         _settingsWindow.ShowOrActivate();
     }
 }

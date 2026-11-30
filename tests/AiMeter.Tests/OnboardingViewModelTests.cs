@@ -15,9 +15,9 @@ public class OnboardingViewModelTests
 {
     private static OnboardingViewModel BuildVm(ISettingsManager settings, ProviderManager manager,
         FakeClaudeSession claude, FakeTimeProvider? timeProvider = null,
-        FakeStartupManager? startup = null)
+        FakeStartupManager? startup = null, bool onboardingCompleted = false)
     {
-        settings.Current.OnboardingCompleted = false;
+        settings.Current.OnboardingCompleted = onboardingCompleted;
         var services = new FakeServiceProvider()
             .With(typeof(IClaudeSession), claude)
             .With(typeof(IOpenCodeSession), new FakeOpenCodeSession())
@@ -185,5 +185,35 @@ public class OnboardingViewModelTests
 
         settings.Current.MetricLabels["A"].Should().Be("Alpha");
         settings.Current.SelectedMetrics.Should().NotContain("A");
+    }
+
+    [Fact]
+    public void Rerun_does_not_enable_autostart_when_it_is_not_registered()
+    {
+        var settings = new FakeSettingsManager();
+        var startup = new FakeStartupManager { Registration = StartupRegistration.NotRegistered };
+        var vm = BuildVm(settings, EmptyManager(settings), new FakeClaudeSession(),
+            startup: startup, onboardingCompleted: true);
+
+        vm.Customize.LaunchOnStartup.Should().BeFalse();
+
+        vm.FinishCommand.Execute(null);
+
+        startup.Registration.Should().Be(StartupRegistration.NotRegistered);
+    }
+
+    [Fact]
+    public void Rerun_with_autostart_registered_keeps_the_draft_and_registration()
+    {
+        var settings = new FakeSettingsManager();
+        var startup = new FakeStartupManager { Registration = StartupRegistration.CurrentExe };
+        var vm = BuildVm(settings, EmptyManager(settings), new FakeClaudeSession(),
+            startup: startup, onboardingCompleted: true);
+
+        vm.Customize.LaunchOnStartup.Should().BeTrue();
+
+        vm.FinishCommand.Execute(null);
+
+        startup.Registration.Should().Be(StartupRegistration.CurrentExe);
     }
 }

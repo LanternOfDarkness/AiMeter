@@ -67,7 +67,7 @@ public sealed class WidgetHostManager : IDisposable
         var config = _settingsManager.Current;
         if (!config.WidgetVisible)
         {
-            config.WidgetVisible = true;
+            _settingsManager.ApplyPersistentSetting(c => c.WidgetVisible = true);
             _settingsManager.Save();
         }
 
@@ -89,7 +89,7 @@ public sealed class WidgetHostManager : IDisposable
         var config = _settingsManager.Current;
         if (!config.WidgetVisible) return;
 
-        config.WidgetVisible = false;
+        _settingsManager.ApplyPersistentSetting(c => c.WidgetVisible = false);
         _settingsManager.Save();
     }
 

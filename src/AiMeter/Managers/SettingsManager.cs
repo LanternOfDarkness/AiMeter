@@ -110,9 +110,38 @@ public class SettingsManager : ISettingsManager
         }
     }
 
+    public void ApplyPersistentSetting(Action<AppConfig> apply)
+    {
+        apply(Current);
+        if (_snapshot != null)
+        {
+            apply(_snapshot);
+        }
+
+        UpdatePendingChanges();
+    }
+
     public void BeginEdit()
     {
         if (_snapshot != null) return;
+
+        var selected = Current.SelectedMetrics;
+        if (selected != null)
+        {
+            var filtered = new List<string>(selected.Count);
+            foreach (var name in selected)
+            {
+                if (!ProviderManager.IsPlaceholderMetric(name))
+                {
+                    filtered.Add(name);
+                }
+            }
+
+            if (filtered.Count != selected.Count)
+            {
+                Current.SelectedMetrics = filtered;
+            }
+        }
 
         _snapshot = Clone(Current);
     }

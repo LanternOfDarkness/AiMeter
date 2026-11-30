@@ -16,6 +16,12 @@ public interface ISettingsManager
     void Load();
     void Save();
 
+    /// <summary>
+    /// Applies a setting that must persist immediately even during an edit session: the change
+    /// lands on <see cref="Current"/> and on the edit snapshot, so a later Save keeps it.
+    /// </summary>
+    void ApplyPersistentSetting(Action<AppConfig> apply);
+
     /// <summary>Snapshots the user settings so they can be restored by <see cref="CancelEdit"/>.</summary>
     void BeginEdit();
 

@@ -62,6 +62,11 @@ public sealed class FontCatalog : IFontCatalog
     {
         if (!string.IsNullOrWhiteSpace(key))
         {
+            if (string.Equals(key, "Consolas", StringComparison.OrdinalIgnoreCase))
+            {
+                return Fallback;
+            }
+
             foreach (var bundled in Bundled)
             {
                 if (string.Equals(bundled.Key, key, StringComparison.OrdinalIgnoreCase))

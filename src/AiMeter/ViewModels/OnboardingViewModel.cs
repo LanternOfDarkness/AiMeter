@@ -366,6 +366,11 @@ public sealed partial class OnboardingViewModel : ObservableObject, IDisposable
 
         _signIn = new OnboardingSignInStep(serviceProvider, providerManager);
         _customize = new OnboardingCustomizeStep(settingsManager.Current, startupManager, deskbandAvailability);
+        if (settingsManager.Current.OnboardingCompleted)
+        {
+            _customize.LaunchOnStartup = startupManager.Registration != StartupRegistration.NotRegistered;
+        }
+
         _rename = new OnboardingRenameStep(settingsManager, providerManager, timeProvider,
             () => _signIn.HasAnyLoggedIn);
 
