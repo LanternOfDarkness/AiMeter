@@ -61,7 +61,7 @@ points to the icon. Closing the window does the same, keeping the choices made s
 Logins happen on the provider's own page inside an embedded browser; the session stays in
 that browser's profile on your PC and AiMeter stores only a "logged in" marker. The Mistral
 key is stored encrypted for your Windows user. You can reopen the wizard any time from
-**Settings → General → Run setup again**.
+**Settings → Behavior → Run setup again**.
 
 ## What's new in v2.2.0
 
@@ -79,6 +79,13 @@ key is stored encrypted for your Windows user. You can reopen the wizard any tim
 Full details: [CHANGELOG.md](CHANGELOG.md).
 
 ## Settings
+
+Settings is one window: an index of eleven sections down the left — Appearance, Text, Layout,
+Compact bars, Metrics shown, Behavior, Colors, Alerts, Updates, Accounts and Diagnostics —
+with a search box above it, and a single scrollable sheet of settings on the right. Click a
+section to jump to it or just scroll the sheet; the search box narrows the index and the
+sheet to the sections that mention what you type. The footer under the sheet holds the
+unsaved-changes dot, **Cancel** and **Save**; **Esc** closes the window and **Ctrl+S** saves.
 
 Every change previews on the widget immediately. **Save** writes the settings to disk;
 **Cancel**, or closing the window and choosing **Discard**, puts everything back to how it
@@ -145,10 +152,10 @@ right after a reset, full just before the next one.
 ## Updates
 
 - About 15 seconds after launch, and then at most once a day, AiMeter checks GitHub for a
-  newer stable release. Turn this off in Settings → General → Updates.
+  newer stable release. Turn this off in Settings → Updates.
 - **Nothing is downloaded until you approve it.** A new version shows up as a tray item and a
   balloon; the update window downloads only after you press **Download & install**. To check
-  by hand, use the tray menu's **Check for updates…** or Settings → General → Updates →
+  by hand, use the tray menu's **Check for updates…** or Settings → Updates →
   **Check now**.
 - **Later** hides the notification for 24 hours. **Skip this version** keeps that release off
   the tray until you check by hand.
@@ -176,7 +183,7 @@ api.mistral.ai and, for update checks, GitHub. Everything it keeps is in `%AppDa
 
 Log lines start with the app version and source revision, for example
 `2026-11-19 05:34:26 [v2.1.0+1de1699] [Warning] …`, so a pasted line identifies its build.
-Open the folder from Settings → General → Diagnostics → **Open logs folder**.
+Open the folder from Settings → Diagnostics → **Open logs folder**.
 
 See the [privacy policy](https://lanternofdarkness.github.io/AiMeter/privacy/).
 

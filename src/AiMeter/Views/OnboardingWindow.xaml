@@ -60,7 +60,7 @@
                     <TextBlock Text="•  See your limits at a glance" Foreground="White" FontSize="13" Margin="0,0,0,8" />
                     <TextBlock Text="•  Get a warning before you run out" Foreground="White" FontSize="13" Margin="0,0,0,8" />
                     <TextBlock Text="•  Works offline with the last known values" Foreground="White" FontSize="13" Margin="0,0,0,18" />
-                    <TextBlock Text="You can run this again later from Settings → General." Style="{StaticResource HintText}" />
+                    <TextBlock Text="You can run this again later from Settings → Behavior." Style="{StaticResource HintText}" />
                 </StackPanel>
             </DataTemplate>
 

@@ -17,7 +17,7 @@ All notable changes to AiMeter are documented in this file.
   on the first run. It signs into Claude, OpenCode and Mistral, previews layout and colour
   choices on the real widget, shows current values while bars are renamed, and saves
   everything on Finish. Closing the window keeps the choices made so far. The wizard can be
-  reopened from **Settings → General → Run setup again**.
+  reopened from **Settings → Behavior → Run setup again**.
 - **Tray usage popup** — a single left click on the tray icon opens a compact popup with
   every selected metric, remaining values and reset times, stale markers, a refresh button,
   a gear that opens Settings, and an update banner when a newer release is available.
@@ -26,6 +26,12 @@ All notable changes to AiMeter are documented in this file.
   usage surface. The popup's **Show widget** action restores the selected layout.
 
 ### Changed
+- **Settings window redesigned** — Settings is a searchable master-detail sheet instead of
+  four tabs: an index of the eleven sections (Appearance, Text, Layout, Compact bars, Metrics
+  shown, Behavior, Colors, Alerts, Updates, Accounts, Diagnostics) with a search box on the
+  left, and one scrollable sheet where every setting is a row — switches, segmented controls
+  and sliders — with the unsaved-changes dot, Cancel/Save and the confirm bar in the footer
+  under it. Bindings, live preview and the Save/Cancel rule are unchanged.
 - **Tray menu trimmed** — the tray icon's right-click menu no longer offers **Show Widget**
   or **Hide Widget**; use the popup footer or **Settings → Show the widget** instead.
 - **Double click removed** — the tray icon's single left click now toggles the usage popup;

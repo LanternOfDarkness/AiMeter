@@ -196,6 +196,19 @@ Example:
 ✓ Cursor Fast
 ```
 
+## Settings window
+
+`SettingsWindow` is a 900×620 sheet in two columns, not a tabbed dialog. The left column is a
+236 px index: a search box, then the eleven sections in order — Appearance, Text, Layout,
+Compact bars, Metrics shown, Behavior, Colors, Alerts, Updates, Accounts, Diagnostics. The
+right column holds one scrollable sheet where every setting is a row: label and hint on the
+left, its control (a switch, a segmented control or a slider field) on the right. Clicking an
+index entry scrolls the sheet to that section, and scrolling the sheet moves the highlight in
+the index; the search box filters both the index and the sheet to the sections whose text
+matches, with an empty-state hint when nothing does. The footer moves into the right column
+under the sheet and holds the unsaved-changes dot and **Cancel** / **Save**, with the
+discard/keep-editing confirm bar overlaid there when the window closes dirty.
+
 Settings previews every change on the widget immediately. The window runs inside an edit
 session: **Save** commits the preview and writes it to disk, while **Cancel** (or closing
 without saving) restores the committed values. Metric visibility, labels and colors are
@@ -227,7 +240,7 @@ The wizard (`OnboardingWindow`, created on demand by `OnboardingService`) has fo
 The whole wizard owns one edit session. **Finish** — or closing the window (X) — commits
 that session, marks onboarding completed, applies the launch draft, ensures the widget host
 is initialised and saves. `App` then shows a tray tip. Back never reverts choices because
-the session spans the whole wizard. Settings → General → **Run setup again** opens the same
+the session spans the whole wizard. Settings → Behavior → **Run setup again** opens the same
 wizard with the current values; if Settings has unsaved changes it asks first.
 
 ## Provider Architecture
