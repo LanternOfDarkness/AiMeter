@@ -167,6 +167,21 @@ public partial class SettingsWindow : Window
             }
         }
 
+        // At the bottom edge a short last section never reaches the 80 px line, so prefer it.
+        if (SheetScroll.ScrollableHeight > 0 && e.VerticalOffset >= SheetScroll.ScrollableHeight - 1)
+        {
+            SettingsViewModel.SectionInfo? lastVisible = null;
+            foreach (var section in vm.Sections)
+            {
+                if (!_sectionElements.TryGetValue(section.Id, out var element)) continue;
+                if (element.Visibility != Visibility.Visible) continue;
+
+                lastVisible = section;
+            }
+
+            if (lastVisible is not null) current = lastVisible;
+        }
+
         if (current is null || ReferenceEquals(vm.SelectedSection, current)) return;
 
         _suppressNav = true;
