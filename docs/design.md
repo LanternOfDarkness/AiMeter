@@ -199,15 +199,16 @@ Example:
 ## Settings window
 
 `SettingsWindow` is a 900×620 sheet in two columns, not a tabbed dialog. The left column is a
-236 px index: a search box, then the eleven sections in order — Appearance, Text, Layout,
-Compact bars, Metrics shown, Behavior, Colors, Alerts, Updates, Accounts, Diagnostics. The
-right column holds one scrollable sheet where every setting is a row: label and hint on the
-left, its control (a switch, a segmented control or a slider field) on the right. Clicking an
-index entry scrolls the sheet to that section, and scrolling the sheet moves the highlight in
-the index; the search box filters both the index and the sheet to the sections whose text
-matches, with an empty-state hint when nothing does. The footer moves into the right column
-under the sheet and holds the unsaved-changes dot and **Cancel** / **Save**, with the
-discard/keep-editing confirm bar overlaid there when the window closes dirty.
+236 px index: a search box, then the twelve sections in order — Appearance, Text, Layout,
+Compact bars, Metrics shown, Behavior, Colors, Alerts, Updates, Accounts, Diagnostics,
+Uninstall. The right column holds one scrollable sheet where every setting is a row: label
+and hint on the left, its control (a switch, a segmented control or a slider field) on the
+right. Clicking an index entry scrolls the sheet to that section, and scrolling the sheet
+moves the highlight in the index; the search box filters both the index and the sheet to the
+sections whose text matches, with an empty-state hint when nothing does. The footer moves
+into the right column under the sheet and holds the unsaved-changes dot and **Cancel** /
+**Save**, with the discard/keep-editing confirm bar overlaid there when the window closes
+dirty.
 
 Settings previews every change on the widget immediately. The window runs inside an edit
 session: **Save** commits the preview and writes it to disk, while **Cancel** (or closing
@@ -215,6 +216,19 @@ without saving) restores the committed values. Metric visibility, labels and col
 part of the preview too, so the widget updates per keystroke. Launch at Windows startup is
 a draft until Save; account sign-in stays immediate because it is an action, not a
 preference.
+
+Uninstall is rendered last and separated by a red-tinted title. It holds one row — label,
+hint and a destructive-styled button, with the `DangerButton` keyed style in
+`SettingsStyles.xaml` — plus a status hint row that stays collapsed until `Uninstall()`
+reports a pre-exit failure, because the view model has no other error surface. The
+confirmation is a small themed `UninstallConfirmWindow` whose removal list is built from
+`IUninstallService.BuildPlan()`; on confirm the view model calls `Uninstall()` and then
+`Application.Current.Shutdown()`. Nothing is deleted in-process: `Uninstall()` removes the
+Run value, writes `%TEMP%\aimeter-uninstall.cmd` and starts it detached, and that batch waits
+for the app's pid, kills leftover WebView2 children, wipes `%AppData%\AiMeter` with a bounded
+retry, runs every live `unins*.exe` (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`) or deletes
+the exe, writes `%LOCALAPPDATA%\AiMeter-uninstall.log` and shows a report dialog if the wipe
+kept failing, then deletes itself.
 
 ## First launch wizard
 

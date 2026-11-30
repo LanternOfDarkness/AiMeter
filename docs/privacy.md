@@ -69,7 +69,10 @@ AiMeter does not sell, share or send your data to the developer or to any third 
 
 - Sign out of an account in AiMeter's settings to remove its session. Use **Remove key** on
   the Mistral row to delete the saved API key.
-- Delete `AiMeter.exe` (or uninstall it, if you used the installer), then delete the
+- Use **Settings → Uninstall → Uninstall AiMeter** to remove everything at once: the
+  sessions, the encrypted Mistral key, logs, settings and the program. It asks for
+  confirmation first.
+- If you have a copy that was never installed, delete `AiMeter.exe`, then delete the
   `%AppData%\AiMeter` folder to remove settings, logs, sessions and the encrypted key.
 
 ## Children

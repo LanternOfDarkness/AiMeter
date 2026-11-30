@@ -24,14 +24,20 @@ All notable changes to AiMeter are documented in this file.
 - **Tray-only mode** — the new **Show the widget** setting (and the popup footer's **Hide
   widget** action) hides the floating widget and the Deskband so the tray popup is the only
   usage surface. The popup's **Show widget** action restores the selected layout.
+- **Uninstall AiMeter in the app** — the bottom of Settings gains a danger zone whose
+  **Uninstall AiMeter** button removes the Claude and OpenCode logins, the saved Mistral key,
+  logs, settings, cache and update state, the autostart entry, the shortcuts, the
+  Add/Remove-Programs entry and the program files, after a confirmation that lists what will
+  go. The app exits first and the cleanup runs afterwards, so nothing is deleted while the
+  app still holds it open.
 
 ### Changed
 - **Settings window redesigned** — Settings is a searchable master-detail sheet instead of
-  four tabs: an index of the eleven sections (Appearance, Text, Layout, Compact bars, Metrics
-  shown, Behavior, Colors, Alerts, Updates, Accounts, Diagnostics) with a search box on the
-  left, and one scrollable sheet where every setting is a row — switches, segmented controls
-  and sliders — with the unsaved-changes dot, Cancel/Save and the confirm bar in the footer
-  under it. Bindings, live preview and the Save/Cancel rule are unchanged.
+  four tabs: an index of the twelve sections (Appearance, Text, Layout, Compact bars, Metrics
+  shown, Behavior, Colors, Alerts, Updates, Accounts, Diagnostics, Uninstall) with a search
+  box on the left, and one scrollable sheet where every setting is a row — switches,
+  segmented controls and sliders — with the unsaved-changes dot, Cancel/Save and the confirm
+  bar in the footer under it. Bindings, live preview and the Save/Cancel rule are unchanged.
 - **Tray menu trimmed** — the tray icon's right-click menu no longer offers **Show Widget**
   or **Hide Widget**; use the popup footer or **Settings → Layout** instead.
 - **Double click removed** — the tray icon's single left click now toggles the usage popup;

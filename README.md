@@ -80,13 +80,21 @@ Full details: [CHANGELOG.md](CHANGELOG.md).
 
 ## Settings
 
-Settings is one window: an index of eleven sections down the left — Appearance, Text, Layout,
-Compact bars, Metrics shown, Behavior, Colors, Alerts, Updates, Accounts and Diagnostics —
-with a search box above it, and a single scrollable sheet of settings on the right. Click a
-section to jump to it or just scroll the sheet; the search box narrows the index and the
-sheet to the sections that mention what you type. The footer under the sheet holds the
-unsaved-changes dot, **Cancel** and **Save**. **Ctrl+S** saves; **Esc** closes the window,
-or raises the confirm bar first when there are unsaved changes.
+Settings is one window: an index of twelve sections down the left — Appearance, Text, Layout,
+Compact bars, Metrics shown, Behavior, Colors, Alerts, Updates, Accounts, Diagnostics and
+Uninstall — with a search box above it, and a single scrollable sheet of settings on the
+right. Click a section to jump to it or just scroll the sheet; the search box narrows the
+index and the sheet to the sections that mention what you type. The footer under the sheet
+holds the unsaved-changes dot, **Cancel** and **Save**. **Ctrl+S** saves; **Esc** closes the
+window, or raises the confirm bar first when there are unsaved changes.
+
+The bottom of the sheet has a danger zone whose **Uninstall AiMeter** button removes everything
+AiMeter leaves on the machine: the Claude and OpenCode logins, the Mistral key, logs, settings,
+cache and update state in `%AppData%\AiMeter`, the autostart entry, the Start-Menu and desktop
+shortcuts, the Add/Remove-Programs entry and the program itself. It asks for confirmation
+first, the app exits, and the rest happens after it is gone; it cannot be undone. A copy that
+was never installed (a dev or portable exe) only loses the exe itself, and the confirmation
+dialog says what actually applies.
 
 Every change previews on the widget immediately. **Save** writes the settings to disk;
 **Cancel**, or closing the window and choosing **Discard**, puts everything back to how it
