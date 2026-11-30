@@ -39,6 +39,7 @@ public partial class App : Application
                 services.AddSingleton<IUpdateInstaller, UpdateInstaller>();
                 services.AddSingleton<IUiDispatcher, WpfUiDispatcher>();
                 services.AddSingleton<IFontCatalog, FontCatalog>();
+                services.AddSingleton<IUninstallService, UninstallService>();
 
                 // Register Managers
                 services.AddSingleton<IProviderManager, ProviderManager>();
