@@ -2,7 +2,10 @@
 
 **Date:** 2026-11-30
 **Baseline:** `cfb64d0`
-**Status:** Planned — mockup approved: `docs/mockups/02-master-detail.html`.
+**Status:** Implemented 2026-11-30 — plan rev 1 commit `feb6842`; steps: `d78840b`, `deaee99`,
+`9215772`, `8429f3f`, `701c5f9`; review fixes: `1b5da0f`, `cf255de`.
+The Manual checks below (visual pass, search/s/spy behaviour, resize, onboarding step 4) and
+the `docs/settings.png` refresh are not done; they need a running app and remain for the user.
 
 ## Revision log
 
