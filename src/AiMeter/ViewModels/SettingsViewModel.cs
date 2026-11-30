@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Data;
 using AiMeter.Logging;
 using AiMeter.Managers;
 using AiMeter.Models;
@@ -142,6 +143,33 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _isConfirmBarVisible;
 
+    /// <summary>
+    /// One index entry of the settings sheet. <see cref="SearchText"/> is the section's full
+    /// visible text (title, hint, row labels, segmented options), so searching matches
+    /// anything the user can read in that section.
+    /// </summary>
+    public sealed record SectionInfo(string Id, string Title, string Hint, string Icon, string SearchText);
+
+    /// <summary>The eleven settings sections, in index order.</summary>
+    public IReadOnlyList<SectionInfo> Sections { get; }
+
+    /// <summary>The index list's view: <see cref="Sections"/> filtered by <see cref="SearchText"/>.</summary>
+    public ICollectionView SectionsView { get; }
+
+    /// <summary>
+    /// Highlighted section, set by the index and by the scroll spy. When the search filter
+    /// hides it, it moves to the first visible section (or null when nothing matches).
+    /// </summary>
+    [ObservableProperty]
+    private SectionInfo? _selectedSection;
+
+    /// <summary>
+    /// Index search box. Empty shows every section. The window clears it when it reopens
+    /// (it is hidden, not recreated, so the value would otherwise survive).
+    /// </summary>
+    [ObservableProperty]
+    private string _searchText = "";
+
     private bool LaunchDraftDiffersFromRegistry =>
         _launchDraft != (_startupManager.Registration != StartupRegistration.NotRegistered);
 
@@ -164,6 +192,11 @@ public partial class SettingsViewModel : ObservableObject
         _logger = logger;
         Updates = updates;
         _launchDraft = IsStartupRegistered;
+
+        Sections = BuildSections();
+        SectionsView = new CollectionViewSource { Source = Sections }.View;
+        SectionsView.Filter = MatchesSearch;
+        _selectedSection = Sections[0];
 
         // The availability can change while the window is open (user moves the taskbar, or a
         // deskband attach fails), and this VM is an app-lifetime singleton, so it stays subscribed.
@@ -215,6 +248,89 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     private bool IsStartupRegistered => _startupManager.Registration != StartupRegistration.NotRegistered;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        SectionsView.Refresh();
+
+        if (SelectedSection is null || !SectionsView.Contains(SelectedSection))
+        {
+            SelectedSection = SectionsView.Cast<SectionInfo>().FirstOrDefault();
+        }
+    }
+
+    private bool MatchesSearch(object item) =>
+        item is SectionInfo section
+        && (string.IsNullOrEmpty(SearchText)
+            || section.SearchText.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The eleven sections in index order, each with the text it shows: search matches a
+    /// section's whole text, not just its title, so "quota" finds Alerts and the Colors
+    /// section's Pace option. <see cref="SectionInfo.Icon"/> is a 24×24 stroke geometry.
+    /// </summary>
+    private static IReadOnlyList<SectionInfo> BuildSections() => new List<SectionInfo>
+    {
+        new("appearance", "Appearance", "opacity & spacing of the floating widget",
+            "M12,3A9,9 0 1 1 12,21A9,9 0 1 1 12,3Z M12,8A4,4 0 1 1 12,16A4,4 0 1 1 12,8Z",
+            "Appearance opacity & spacing of the floating widget Widget opacity Dim the whole "
+            + "widget. Off means fully opaque. Enable widget opacity Background opacity How solid "
+            + "the widget's background panel is. Widget padding Space between the widget's edge and "
+            + "its content."),
+        new("text", "Text", "font & numbers on the widget",
+            "M5,20L12,4L19,20 M8,14.5H16",
+            "Text font & numbers on the widget Font Ubuntu and Ubuntu Mono are included with "
+            + "AiMeter. Font size Show numeric values (% and reset time) When off, the widget shows "
+            + "just the label and colored bar; numbers stay available on hover."),
+        new("layout", "Layout", "where the widget lives",
+            "M4,4H20V20H4Z M4,9H20",
+            "Layout where the widget lives Layout mode Compact (bars) Taskbar (docked) Deskband "
+            + "(in taskbar) Deskband mode requires Windows 11 24H2 (build 26100) or later. Deskband "
+            + "couldn't attach to the taskbar. Bar orientation Horizontal Vertical Auto Auto "
+            + "follows the taskbar: vertical bars when it's docked to the left or right. Show the "
+            + "widget Turn off for tray-only mode: left-click the tray icon to see usage."),
+        new("compact", "Compact bars", "tuning for the Compact (bars) layout",
+            "M3,6H21 M3,12H14 M3,18H18",
+            "Compact bars tuning for the Compact (bars) layout Bars per column Once a column "
+            + "reaches this many bars, the rest wrap into a new column. Column gap Bar width The bar "
+            + "track's length: width for horizontal bars, height for vertical bars. Cell gap Gap "
+            + "between a row's label, bar, percentage and reset text."),
+        new("metrics", "Metrics shown", "visibility, custom label & color per metric",
+            "M3,6H21 M3,12H21 M3,18H21 M8,4.4A1.6,1.6 0 1 1 8,7.6A1.6,1.6 0 1 1 8,4.4Z"
+            + " M15,10.4A1.6,1.6 0 1 1 15,13.6A1.6,1.6 0 1 1 15,10.4Z"
+            + " M9,16.4A1.6,1.6 0 1 1 9,19.6A1.6,1.6 0 1 1 9,16.4Z",
+            "Metrics shown visibility, custom label & color per metric Show a metric Label Color "
+            + "Auto Green Blue Orange Red Purple Tick to show a metric; optionally give it a custom "
+            + "label (Compact mode) and bar color."),
+        new("behavior", "Behavior", "startup & fullscreen",
+            "M20,12A8,8 0 1 1 12,4 M12,4L15.5,7.5 M12,4L8.5,7.5",
+            "Behavior startup & fullscreen Launch at Windows startup Show over fullscreen apps "
+            + "Keeps the widget on top of borderless-fullscreen games. Run setup again Reopens the "
+            + "first-launch setup wizard with your current choices. Startup is registered to another "
+            + "copy. Use this copy"),
+        new("colors", "Colors", "how uncustomized bars are colored",
+            "M12,3C12,3 18,10 18,14.2A6,6 0 0 1 6,14.2C6,10 12,3 12,3Z",
+            "Colors how uncustomized bars are colored Bar color mode Threshold — green / yellow / "
+            + "red (current) Progressive — smooth color by remaining % Pace — color by remaining "
+            + "quota vs. time to reset Per-metric custom colors (Metrics shown) still override the "
+            + "selected mode."),
+        new("alerts", "Alerts", "toast notifications",
+            "M12,3L21,19H3Z M12,9V14 M12,16.2V16.8",
+            "Alerts toast notifications Enable notifications Notify when quota is low Threshold "
+            + "Notify when quota is exhausted Notify when quota resets"),
+        new("updates", "Updates", "version & update checks",
+            "M12,3V13 M7.5,8.5L12,13L16.5,8.5 M4,16.5V18.5A2.5,2.5 0 0 0 6.5,21H17.5A2.5,2.5 0 0 0 20,18.5V16.5",
+            "Updates version & update checks Current version Last checked Status Check for updates "
+            + "automatically Checked daily in the background. Downloads still require your approval. "
+            + "Check now Open update"),
+        new("accounts", "Accounts", "sign-in changes take effect immediately",
+            "M12,4A3.4,3.4 0 1 1 12,10.8A3.4,3.4 0 1 1 12,4Z M4.5,20.5A7.5,7.5 0 0 1 19.5,20.5",
+            "Accounts sign-in changes take effect immediately Sign in Sign out Add API key Signed "
+            + "in Not signed in Key stored"),
+        new("diagnostics", "Diagnostics", "logs",
+            "M3,12H7L9.5,6L14,18L16.5,12H21",
+            "Diagnostics logs Open logs folder %AppData%\\AiMeter\\logs"),
+    };
 
     private void KnownMetricNames_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
