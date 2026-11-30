@@ -18,8 +18,16 @@ All notable changes to AiMeter are documented in this file.
   choices on the real widget, shows current values while bars are renamed, and saves
   everything on Finish. Closing the window keeps the choices made so far. The wizard can be
   reopened from **Settings → General → Run setup again**.
+- **Tray usage popup** — a single left click on the tray icon opens a compact popup with
+  every selected metric, remaining values and reset times, stale markers, a refresh button,
+  a gear that opens Settings, and an update banner when a newer release is available.
+- **Tray-only mode** — the new **Show the widget** setting (and the popup/menu **Hide
+  Widget** command) hides the floating widget and the Deskband so the tray popup is the only
+  usage surface. **Show widget** restores the selected layout.
 
 ### Changed
+- **Double click removed** — the tray icon's single left click now toggles the usage popup;
+  Settings is reached through its gear or the context menu.
 - **Deskband on a vertical taskbar** — Deskband is no longer disabled when the primary taskbar
   is not at the bottom. On a left or right taskbar it attaches there and shows vertical bars;
   the 10-second attach guard still falls back to Taskbar if the shell cannot host it.

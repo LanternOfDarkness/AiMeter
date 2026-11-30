@@ -64,6 +64,7 @@ public partial class App : Application
 
                 // Register ViewModels
                 services.AddSingleton<TrayViewModel>();
+                services.AddSingleton<TrayFlyoutViewModel>();
                 services.AddSingleton<WidgetViewModel>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<UpdateViewModel>();
@@ -74,6 +75,7 @@ public partial class App : Application
                 services.AddSingleton<Views.WidgetWindow>();
                 services.AddSingleton<Views.SettingsWindow>();
                 services.AddSingleton<Views.UpdateWindow>();
+                services.AddSingleton<Views.TrayFlyoutWindow>();
                 services.AddTransient<Views.AuthWindow>();
                 services.AddTransient<Views.OpenCodeAuthWindow>();
                 services.AddTransient<Views.MistralKeyWindow>();

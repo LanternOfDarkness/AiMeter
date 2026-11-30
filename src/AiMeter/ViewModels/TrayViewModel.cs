@@ -1,11 +1,14 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AiMeter.Interop;
 using AiMeter.Managers;
 using AiMeter.Services;
 using AiMeter.Services.Updates;
 using AiMeter.Views;
+using AiMeter.Windowing;
 
 namespace AiMeter.ViewModels;
 
@@ -19,6 +22,7 @@ public partial class TrayViewModel : ObservableObject
     private readonly IUiDispatcher _dispatcher;
     private readonly IStartupManager _startupManager;
     private readonly OnboardingService _onboarding;
+    private readonly TrayFlyoutWindow _flyout;
 
     public TrayViewModel(
         IProviderManager providerManager,
@@ -28,7 +32,8 @@ public partial class TrayViewModel : ObservableObject
         UpdateWindow updateWindow,
         IUiDispatcher dispatcher,
         IStartupManager startupManager,
-        OnboardingService onboarding)
+        OnboardingService onboarding,
+        TrayFlyoutWindow flyout)
     {
         _providerManager = providerManager;
         _widgetHost = widgetHost;
@@ -38,6 +43,7 @@ public partial class TrayViewModel : ObservableObject
         _dispatcher = dispatcher;
         _startupManager = startupManager;
         _onboarding = onboarding;
+        _flyout = flyout;
 
         _updateManager.StateChanged += OnUpdateStateChanged;
         _startupManager.Changed += OnStartupChanged;
@@ -63,6 +69,23 @@ public partial class TrayViewModel : ObservableObject
         _updateManager.AvailableRelease is { } release ? $"Update to v{release.Version}\u2026" : string.Empty;
 
     [RelayCommand]
+    private void ToggleFlyout()
+    {
+        if (_onboarding.TryActivate()) return;
+
+        if (_flyout.IsVisible)
+        {
+            _flyout.HideFlyout();
+            return;
+        }
+
+        if (FlyoutToggle.ShouldOpen(_flyout.LastHiddenUtc, DateTime.UtcNow))
+        {
+            _flyout.ShowAt(GetCursorPositionOrFallback());
+        }
+    }
+
+    [RelayCommand]
     private void ShowWidget()
     {
         if (_onboarding.TryActivate()) return;
@@ -71,6 +94,10 @@ public partial class TrayViewModel : ObservableObject
         // re-show (the taskbar/library owns visibility), so this is intentionally a no-op.
         _widgetHost.ShowWidget();
     }
+
+    /// <summary>Context-menu Hide Widget: enters tray-only mode.</summary>
+    [RelayCommand]
+    private void HideWidget() => _widgetHost.HideWidget();
 
     [RelayCommand]
     private void ShowSettings()
@@ -104,6 +131,32 @@ public partial class TrayViewModel : ObservableObject
     {
         Application.Current.Shutdown();
     }
+
+    /// <summary>
+    /// Physical-pixel cursor anchor for the popup. The primary monitor's work-area
+    /// bottom-right corner is the fallback when GetCursorPos fails.
+    /// </summary>
+    private static Point GetCursorPositionOrFallback()
+    {
+        if (GetCursorPos(out var point))
+        {
+            return new Point(point.X, point.Y);
+        }
+
+        var work = MonitorInfo.FromPoint(new Point(0, 0)).WorkRect;
+        return new Point(work.Right, work.Bottom);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out POINT point);
 
     private void OnUpdateStateChanged(object? sender, EventArgs e)
     {

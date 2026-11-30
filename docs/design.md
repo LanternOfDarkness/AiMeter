@@ -77,14 +77,23 @@ Responsibilities:
 -   Open Settings
 -   Show/Hide widget
 -   Manual Refresh
+-   Single click opens the usage popup; right click opens the context menu
+
+A single left click on the tray icon toggles a small usage popup anchored beside the taskbar:
+every selected metric with its value and reset time, a refresh button, a gear that opens
+Settings, and an update banner when a release is available. Double click is no longer bound -
+the gear replaces it. The popup hides on Esc, on focus loss, on a second click, and before it
+navigates.
 
 Context menu:
 
 ``` text
-Refresh Now
+Update to vX.Y.Z…   (only when available)
 Show Widget
+Hide Widget
 Settings
-About
+Launch at Windows startup
+Check for updates…
 Exit
 ```
 
@@ -102,6 +111,10 @@ Properties:
 -   Auto-hide support (future)
 
 ## Widget Layout
+
+The widget can also be hidden entirely: turning off **Show the widget** (or choosing
+**Hide Widget** from the tray) enters tray-only mode, which hides both the floating widget
+and the Deskband while remembering the selected layout; **Show widget** restores it.
 
 Two layout modes, selected in Settings (or via the widget's own toggle button/context menu):
 

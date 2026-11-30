@@ -11,14 +11,14 @@
         <tb:TaskbarIcon x:Key="TrayIcon"
                         ToolTipText="AiMeter"
                         NoLeftClickDelay="True"
-                        LeftClickCommand="{Binding ShowWidgetCommand}"
-                        DoubleClickCommand="{Binding ShowSettingsCommand}">
+                        LeftClickCommand="{Binding ToggleFlyoutCommand}">
             <tb:TaskbarIcon.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="{Binding AvailableUpdateText}" Command="{Binding ShowUpdateCommand}"
                               Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <Separator Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <MenuItem Header="Show Widget" Command="{Binding ShowWidgetCommand}" />
+                    <MenuItem Header="Hide Widget" Command="{Binding HideWidgetCommand}" />
                     <MenuItem Header="Settings" Command="{Binding ShowSettingsCommand}" />
                     <MenuItem Header="{Binding LaunchOnStartupHeader}"
                               IsCheckable="True"
