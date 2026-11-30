@@ -33,7 +33,7 @@ All notable changes to AiMeter are documented in this file.
   and sliders — with the unsaved-changes dot, Cancel/Save and the confirm bar in the footer
   under it. Bindings, live preview and the Save/Cancel rule are unchanged.
 - **Tray menu trimmed** — the tray icon's right-click menu no longer offers **Show Widget**
-  or **Hide Widget**; use the popup footer or **Settings → Show the widget** instead.
+  or **Hide Widget**; use the popup footer or **Settings → Layout** instead.
 - **Double click removed** — the tray icon's single left click now toggles the usage popup;
   Settings is reached through its gear or the context menu.
 - **Deskband on a vertical taskbar** — Deskband is no longer disabled when the primary taskbar

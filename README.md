@@ -85,7 +85,8 @@ Compact bars, Metrics shown, Behavior, Colors, Alerts, Updates, Accounts and Dia
 with a search box above it, and a single scrollable sheet of settings on the right. Click a
 section to jump to it or just scroll the sheet; the search box narrows the index and the
 sheet to the sections that mention what you type. The footer under the sheet holds the
-unsaved-changes dot, **Cancel** and **Save**; **Esc** closes the window and **Ctrl+S** saves.
+unsaved-changes dot, **Cancel** and **Save**. **Ctrl+S** saves; **Esc** closes the window,
+or raises the confirm bar first when there are unsaved changes.
 
 Every change previews on the widget immediately. **Save** writes the settings to disk;
 **Cancel**, or closing the window and choosing **Discard**, puts everything back to how it

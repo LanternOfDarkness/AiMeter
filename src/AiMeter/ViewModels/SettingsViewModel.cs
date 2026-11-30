@@ -267,28 +267,31 @@ public partial class SettingsViewModel : ObservableObject
     /// <summary>
     /// The eleven sections in index order, each with the text it shows: search matches a
     /// section's whole text, not just its title, so "quota" finds Alerts and the Colors
-    /// section's Pace option. <see cref="SectionInfo.Icon"/> is a 24×24 stroke geometry.
+    /// section's rendered mode descriptions. Each <see cref="SectionInfo.SearchText"/> is
+    /// the sheet's visible text verbatim — title, hint, then row labels, hints and option
+    /// labels in sheet order — so a match never highlights a section that cannot show the
+    /// word (tooltips excluded). <see cref="SectionInfo.Icon"/> is a 24×24 stroke geometry.
     /// </summary>
     private static IReadOnlyList<SectionInfo> BuildSections() => new List<SectionInfo>
     {
         new("appearance", "Appearance", "opacity & spacing of the floating widget",
             "M12,3A9,9 0 1 1 12,21A9,9 0 1 1 12,3Z M12,8A4,4 0 1 1 12,16A4,4 0 1 1 12,8Z",
             "Appearance opacity & spacing of the floating widget Widget opacity Dim the whole "
-            + "widget. Off means fully opaque. Enable widget opacity Background opacity How solid "
-            + "the widget's background panel is. Widget padding Space between the widget's edge and "
-            + "its content."),
+            + "widget. Off means fully opaque. Background opacity How solid the widget's background "
+            + "panel is. Widget padding Space between the widget's edge and its content."),
         new("text", "Text", "font & numbers on the widget",
             "M5,20L12,4L19,20 M8,14.5H16",
-            "Text font & numbers on the widget Font Ubuntu and Ubuntu Mono are included with "
+            "Text font & numbers on the widget Font Ubuntu and Ubuntu Mono are bundled with "
             + "AiMeter. Font size Show numeric values (% and reset time) When off, the widget shows "
-            + "just the label and colored bar; numbers stay available on hover."),
+            + "just the label and colored bar; numbers stay on hover."),
         new("layout", "Layout", "where the widget lives",
             "M4,4H20V20H4Z M4,9H20",
             "Layout where the widget lives Layout mode Compact (bars) Taskbar (docked) Deskband "
-            + "(in taskbar) Deskband mode requires Windows 11 24H2 (build 26100) or later. Deskband "
-            + "couldn't attach to the taskbar. Bar orientation Horizontal Vertical Auto Auto "
-            + "follows the taskbar: vertical bars when it's docked to the left or right. Show the "
-            + "widget Turn off for tray-only mode: left-click the tray icon to see usage."),
+            + "Deskband mode requires Windows 11 24H2 (build 26100) or later. Deskband couldn't "
+            + "attach to the taskbar. AiMeter will try again on the next start. Bar orientation "
+            + "Auto follows the taskbar; forcing an axis in Taskbar mode can clip. Horizontal "
+            + "Vertical Auto Show the widget Off = tray-only mode: left-click the tray icon to "
+            + "see usage."),
         new("compact", "Compact bars", "tuning for the Compact (bars) layout",
             "M3,6H21 M3,12H14 M3,18H18",
             "Compact bars tuning for the Compact (bars) layout Bars per column Once a column "
@@ -299,34 +302,36 @@ public partial class SettingsViewModel : ObservableObject
             "M3,6H21 M3,12H21 M3,18H21 M8,4.4A1.6,1.6 0 1 1 8,7.6A1.6,1.6 0 1 1 8,4.4Z"
             + " M15,10.4A1.6,1.6 0 1 1 15,13.6A1.6,1.6 0 1 1 15,10.4Z"
             + " M9,16.4A1.6,1.6 0 1 1 9,19.6A1.6,1.6 0 1 1 9,16.4Z",
-            "Metrics shown visibility, custom label & color per metric Show a metric Label Color "
-            + "Auto Green Blue Orange Red Purple Tick to show a metric; optionally give it a custom "
-            + "label (Compact mode) and bar color."),
+            "Metrics shown visibility, custom label & color per metric Tick to show a metric; "
+            + "optionally give it a custom label (Compact mode) and bar color. Label Color"),
         new("behavior", "Behavior", "startup & fullscreen",
             "M20,12A8,8 0 1 1 12,4 M12,4L15.5,7.5 M12,4L8.5,7.5",
             "Behavior startup & fullscreen Launch at Windows startup Show over fullscreen apps "
-            + "Keeps the widget on top of borderless-fullscreen games. Run setup again Reopens the "
-            + "first-launch setup wizard with your current choices. Startup is registered to another "
-            + "copy. Use this copy"),
+            + "Keeps the widget on top of borderless-fullscreen games. True exclusive fullscreen "
+            + "can't be overlaid by any window. Run setup again Reopens the first-launch wizard "
+            + "with your current choices. Use this copy"),
         new("colors", "Colors", "how uncustomized bars are colored",
             "M12,3C12,3 18,10 18,14.2A6,6 0 0 1 6,14.2C6,10 12,3 12,3Z",
-            "Colors how uncustomized bars are colored Bar color mode Threshold — green / yellow / "
-            + "red (current) Progressive — smooth color by remaining % Pace — color by remaining "
-            + "quota vs. time to reset Per-metric custom colors (Metrics shown) still override the "
-            + "selected mode."),
+            "Colors how uncustomized bars are colored Bar color mode Per-metric custom colors "
+            + "(Metrics shown) still override the selected mode. Threshold Progressive Pace "
+            + "Threshold — color by remaining quota bands (green / yellow / red). Progressive — "
+            + "smooth blend by remaining quota. Pace — compares remaining quota with time to reset."),
         new("alerts", "Alerts", "toast notifications",
             "M12,3L21,19H3Z M12,9V14 M12,16.2V16.8",
-            "Alerts toast notifications Enable notifications Notify when quota is low Threshold "
-            + "Notify when quota is exhausted Notify when quota resets"),
+            "Alerts toast notifications Enable notifications Notify when quota is low Notify when "
+            + "quota is exhausted Notify when quota resets"),
         new("updates", "Updates", "version & update checks",
             "M12,3V13 M7.5,8.5L12,13L16.5,8.5 M4,16.5V18.5A2.5,2.5 0 0 0 6.5,21H17.5A2.5,2.5 0 0 0 20,18.5V16.5",
             "Updates version & update checks Current version Last checked Status Check for updates "
-            + "automatically Checked daily in the background. Downloads still require your approval. "
-            + "Check now Open update"),
+            + "automatically Checked daily in the background. Downloads still require your "
+            + "approval. Check now Open update"),
         new("accounts", "Accounts", "sign-in changes take effect immediately",
             "M12,4A3.4,3.4 0 1 1 12,10.8A3.4,3.4 0 1 1 12,4Z M4.5,20.5A7.5,7.5 0 0 1 19.5,20.5",
-            "Accounts sign-in changes take effect immediately Sign in Sign out Add API key Signed "
-            + "in Not signed in Key stored"),
+            "Accounts sign-in changes take effect immediately Log into Claude Requires logging into "
+            + "Claude.ai to fetch web limits. Log out Status: Not Logged In Status: Logged In Log "
+            + "into OpenCode Requires logging into opencode.ai to fetch usage. Set API key Requires "
+            + "a Mistral API key with the see_org_inference_usage permission (console.mistral.ai → "
+            + "API keys). Remove key Status: No API key Status: API key set"),
         new("diagnostics", "Diagnostics", "logs",
             "M3,12H7L9.5,6L14,18L16.5,12H21",
             "Diagnostics logs Open logs folder %AppData%\\AiMeter\\logs"),

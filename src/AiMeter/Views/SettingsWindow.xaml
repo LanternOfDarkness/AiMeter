@@ -185,6 +185,7 @@
                                                               IsEnabled="{Binding Config.OpacityEnabled}" />
                                         <ToggleButton Style="{StaticResource SwitchToggle}"
                                                       IsChecked="{Binding Config.OpacityEnabled}"
+                                                      AutomationProperties.Name="Enable widget opacity"
                                                       ToolTip="Enable widget opacity" Margin="12,0,0,0" />
                                     </StackPanel>
                                 </Grid>
@@ -317,6 +318,7 @@
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <ToggleButton Style="{StaticResource SwitchToggle}"
                                                       IsChecked="{Binding Config.ShowNumericValues}"
+                                                      AutomationProperties.Name="Show numeric values"
                                                       ToolTip="Show numeric values" />
                                     </StackPanel>
                                 </Grid>
@@ -408,6 +410,7 @@
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <ToggleButton Style="{StaticResource SwitchToggle}"
                                                       IsChecked="{Binding Config.WidgetVisible}"
+                                                      AutomationProperties.Name="Show the widget"
                                                       ToolTip="Show the widget" />
                                     </StackPanel>
                                 </Grid>
@@ -550,6 +553,7 @@
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <ToggleButton Style="{StaticResource SwitchToggle}"
                                                           IsChecked="{Binding LaunchOnStartup}"
+                                                          AutomationProperties.Name="Launch at Windows startup"
                                                           ToolTip="Launch at Windows startup" />
                                         </StackPanel>
                                     </Grid>
@@ -577,6 +581,7 @@
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <ToggleButton Style="{StaticResource SwitchToggle}"
                                                       IsChecked="{Binding Config.ShowOverFullscreen}"
+                                                      AutomationProperties.Name="Show over fullscreen apps"
                                                       ToolTip="Show over fullscreen apps" />
                                     </StackPanel>
                                 </Grid>
@@ -619,27 +624,32 @@
                             <Border BorderBrush="#2C2C30" BorderThickness="0,0,0,1" Margin="0,0,0,4" />
 
                             <Border Style="{StaticResource SettingRow}" Margin="-10,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                                        <TextBlock Text="Bar color mode" Style="{StaticResource RowLabel}" />
-                                        <TextBlock Text="Per-metric custom colors (Metrics shown) still override the selected mode."
-                                                   Style="{StaticResource RowHint}" />
-                                    </StackPanel>
-                                    <Border Grid.Column="1" Style="{StaticResource SegmentedGroup}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <RadioButton Content="Threshold" Style="{StaticResource SegmentedRadioButton}"
-                                                         IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Threshold}}" />
-                                            <RadioButton Content="Progressive" Style="{StaticResource SegmentedRadioButton}"
-                                                         IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Progressive}}" />
-                                            <RadioButton Content="Pace" Style="{StaticResource SegmentedRadioButton}"
-                                                         IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Pace}}" />
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                            <TextBlock Text="Bar color mode" Style="{StaticResource RowLabel}" />
+                                            <TextBlock Text="Per-metric custom colors (Metrics shown) still override the selected mode."
+                                                       Style="{StaticResource RowHint}" />
                                         </StackPanel>
-                                    </Border>
-                                </Grid>
+                                        <Border Grid.Column="1" Style="{StaticResource SegmentedGroup}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Content="Threshold" Style="{StaticResource SegmentedRadioButton}"
+                                                             IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Threshold}}" />
+                                                <RadioButton Content="Progressive" Style="{StaticResource SegmentedRadioButton}"
+                                                             IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Progressive}}" />
+                                                <RadioButton Content="Pace" Style="{StaticResource SegmentedRadioButton}"
+                                                             IsChecked="{Binding Config.BarColorMode, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:BarColorMode.Pace}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <!-- Spells out the three modes so the pills aren't the only visible text. -->
+                                    <TextBlock Text="Threshold — color by remaining quota bands (green / yellow / red). Progressive — smooth blend by remaining quota. Pace — compares remaining quota with time to reset."
+                                               Style="{StaticResource RowHint}" Margin="0,10,0,0" />
+                                </StackPanel>
                             </Border>
                         </StackPanel>
 
@@ -669,6 +679,7 @@
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <ToggleButton Style="{StaticResource SwitchToggle}"
                                                       IsChecked="{Binding Config.NotificationsEnabled}"
+                                                      AutomationProperties.Name="Enable notifications"
                                                       ToolTip="Enable notifications" />
                                     </StackPanel>
                                 </Grid>
@@ -687,6 +698,7 @@
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <ToggleButton Style="{StaticResource SwitchToggle}"
                                                           IsChecked="{Binding Config.NotifyOnLowQuota}"
+                                                          AutomationProperties.Name="Notify when quota is low"
                                                           ToolTip="Notify when quota is low" />
                                             <controls:SliderField Value="{Binding Config.LowQuotaThreshold}"
                                                                   Minimum="5" Maximum="50" StringFormat="{}{0:0}%"
@@ -706,6 +718,7 @@
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <ToggleButton Style="{StaticResource SwitchToggle}"
                                                           IsChecked="{Binding Config.NotifyOnExhausted}"
+                                                          AutomationProperties.Name="Notify when quota is exhausted"
                                                           ToolTip="Notify when quota is exhausted" />
                                         </StackPanel>
                                     </Grid>
@@ -722,6 +735,7 @@
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <ToggleButton Style="{StaticResource SwitchToggle}"
                                                           IsChecked="{Binding Config.NotifyOnReset}"
+                                                          AutomationProperties.Name="Notify when quota resets"
                                                           ToolTip="Notify when quota resets" />
                                         </StackPanel>
                                     </Grid>
@@ -797,6 +811,7 @@
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <ToggleButton Style="{StaticResource SwitchToggle}"
                                                       IsChecked="{Binding Config.CheckForUpdatesAutomatically}"
+                                                      AutomationProperties.Name="Check for updates automatically"
                                                       ToolTip="Check for updates automatically" />
                                     </StackPanel>
                                 </Grid>
